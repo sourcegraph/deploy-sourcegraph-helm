@@ -3,7 +3,7 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   labels:
-    {{- with include "sourcegraph.objectLabels" (list . .Values.redisStore) }}
+    {{- with include "sourcegraph.userLabels" (list .Values.sourcegraph.labels .Values.redisStore.labels .Values.redisStore.storageLabels) }}
     {{- . | nindent 4 }}
     {{- end }}
     deploy: sourcegraph
