@@ -3,6 +3,7 @@
 <!-- START CHANGELOG -->
 ## Unreleased
 
+* Removed the unused `http-debug` container port (6060) and the `executor-<queueName>` Service from the Kubernetes-native executor chart (`sourcegraph-executor/k8s`). Nothing listens on that port: executors stopped serving it in Sourcegraph 4.1, before this chart existed. Helm deletes the Service on upgrade. The undocumented `executor.serviceAnnotations`, `executor.serviceLabels`, and `executor.serviceType` values no longer have any effect. Executor metrics are unaffected; `worker` serves them through the `worker-executors` Service.
 * Fixed `sourcegraph-executor-k8s` rendering of `executor.kubernetesJob.node.tolerations`, `requiredAffinityMatchExpressions`, `requiredAffinityMatchFields`, `pod.affinity` and `pod.antiAffinity`: YAML lists are now JSON-encoded for the executor instead of rendering as Go `map[...]` strings. Pre-escaped JSON strings keep working. [#349](https://github.com/sourcegraph/deploy-sourcegraph-helm/issues/349)
 
 ## 8.0.0
