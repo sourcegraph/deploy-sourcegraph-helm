@@ -106,6 +106,30 @@ Helm only takes over an existing object that has the
 and `meta.helm.sh/release-namespace` annotations, or when installing with
 `--take-ownership` (Helm 3.17 or later).
 
+## Zoekt indexer and searchers
+
+Experimental: requires Sourcegraph images that include the Zoekt indexer and
+searchers.
+
+The Zoekt indexer and searchers are a separate indexed search fleet. The
+`zoekt-indexer` Deployment builds index generations and publishes them through
+object storage, and the `zoekt-searcher` StatefulSet downloads and serves them.
+They run next to the `indexed-search` StatefulSet, with different workload,
+Service, and PVC names.
+
+- `zoektIndexer.enabled` and `zoektSearcher.enabled` render the two services.
+- `indexedSearch.enabled` renders the `indexed-search` StatefulSet and its
+  Services, PodDisruptionBudget, and ServiceAccount. When it is `false`, the
+  frontend gets empty `INDEXED_SEARCH_SERVERS` and `INDEXED_SEARCH_INDEXER`, so
+  it stops looking for the removed StatefulSet, unless `frontend.env` sets them.
+  Kubernetes keeps a StatefulSet's PVCs after the StatefulSet is deleted, so
+  delete the `data-indexed-search-*` PVCs to free their disks.
+
+The chart does not configure the Zoekt indexer itself. It stays off until
+`SRC_ZOEKT_INDEXER_ENABLED` is set, along with settings such as
+`SRC_ZOEKT_SEARCHER_ROUTING` and `SRC_ZOEKT_WARM_REPLICAS`, identically in the
+`env` of `frontend`, `worker`, `searcher`, `zoektSearcher`, and `zoektIndexer`.
+
 ## Configuration Options
 
 Reference the below chart for all available configuration parameters.

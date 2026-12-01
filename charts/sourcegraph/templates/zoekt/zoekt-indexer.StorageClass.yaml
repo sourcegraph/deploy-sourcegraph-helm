@@ -1,0 +1,30 @@
+{{- $scratch := .Values.zoektIndexer.scratch -}}
+{{- if and .Values.zoektIndexer.enabled $scratch.persistentVolume .Values.storageClass.create (not $scratch.storageClassName) -}}
+{{- /*
+The indexer's scratch volumes hold nothing worth keeping, so unlike the
+storageClass volumes, their disks are deleted with their claims, which go
+away with their pods.
+*/ -}}
+kind: StorageClass
+apiVersion: storage.k8s.io/v1
+metadata:
+  name: {{ .Values.storageClass.name }}-scratch
+  labels:
+    {{- include "sourcegraph.labels" . | nindent 4 }}
+    deploy: sourcegraph-storage
+provisioner: {{ .Values.storageClass.provisioner }}
+parameters:
+  {{- with .Values.storageClass.type }}
+  type: {{ . }}
+  {{- end }}
+  {{- if .Values.storageClass.parameters }}
+  {{- toYaml .Values.storageClass.parameters | nindent 2 }}
+  {{- end }}
+allowVolumeExpansion: true
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+{{- if .Values.storageClass.allowedTopologies }}
+allowedTopologies:
+  {{- toYaml .Values.storageClass.allowedTopologies | nindent 2 }}
+{{- end }}
+{{- end -}}
