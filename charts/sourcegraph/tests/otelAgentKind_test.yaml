@@ -24,6 +24,22 @@ tests:
     asserts:
       - hasDocuments:
           count: 0
+  - it: should render the otel-agent ConfigMap by default, for the DaemonSet to mount
+    template: otel-collector/otel-agent.ConfigMap.yaml
+    asserts:
+      - containsDocument:
+          kind: ConfigMap
+          apiVersion: v1
+          name: otel-agent
+  - it: should not render the otel-agent ConfigMap when kind is Deployment, since no pod mounts it
+    template: otel-collector/otel-agent.ConfigMap.yaml
+    set:
+      openTelemetry:
+        agent:
+          kind: "Deployment"
+    asserts:
+      - hasDocuments:
+          count: 0
   - it: should set OTEL_EXPORTER_OTLP_ENDPOINT to otel-collector when kind is Deployment
     template: searcher/searcher.StatefulSet.yaml
     set:
@@ -40,3 +56,26 @@ tests:
           path: spec.template.spec.containers[0].env
           content:
             name: OTEL_AGENT_HOST
+  - it: should render the otel-agent ServiceAccount when serviceAccount.create is set
+    template: otel-collector/otel-agent.ServiceAccount.yaml
+    set:
+      openTelemetry:
+        agent:
+          serviceAccount:
+            create: true
+    asserts:
+      - containsDocument:
+          kind: ServiceAccount
+          apiVersion: v1
+          name: otel-agent
+  - it: should not render the otel-agent ServiceAccount when kind is Deployment, since no pod uses it
+    template: otel-collector/otel-agent.ServiceAccount.yaml
+    set:
+      openTelemetry:
+        agent:
+          kind: "Deployment"
+          serviceAccount:
+            create: true
+    asserts:
+      - hasDocuments:
+          count: 0
