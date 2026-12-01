@@ -2,10 +2,13 @@ suite: otel-collector volumes and pod security context
 release:
   name: sourcegraph
   namespace: sourcegraph
+# otel-collector.Deployment.yaml includes otel-collector.ConfigMap.yaml for its checksum.
 templates:
 - otel-collector/otel-collector.Deployment.yaml
+- otel-collector/otel-collector.ConfigMap.yaml
 tests:
 - it: should add extraVolumes and extraVolumeMounts after the chart's own config volume
+  template: otel-collector/otel-collector.Deployment.yaml
   set:
     openTelemetry.gateway.config.traces.exporters:
       otlp:
@@ -36,6 +39,7 @@ tests:
         mountPath: /var/run/secrets/example
 
 - it: should set the pod security context only when podSecurityContext is set
+  template: otel-collector/otel-collector.Deployment.yaml
   set:
     openTelemetry.gateway.podSecurityContext:
       fsGroup: 101
@@ -46,6 +50,22 @@ tests:
         fsGroup: 101
 
 - it: should render no pod security context by default
+  template: otel-collector/otel-collector.Deployment.yaml
   asserts:
   - notExists:
       path: spec.template.spec.securityContext
+
+- it: should roll the pod when the collector config changes
+  template: otel-collector/otel-collector.Deployment.yaml
+  set:
+    openTelemetry.gateway.config.traces.exporters:
+      otlp:
+        endpoint: api.honeycomb.io:443
+  asserts:
+  - matchRegex:
+      path: spec.template.metadata.annotations["checksum/otel-collector-config"]
+      pattern: ^[0-9a-f]{64}$
+  - notEqual:
+      path: spec.template.metadata.annotations["checksum/otel-collector-config"]
+      # sha256 of an empty render, which the default config (no ConfigMap) produces
+      value: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855

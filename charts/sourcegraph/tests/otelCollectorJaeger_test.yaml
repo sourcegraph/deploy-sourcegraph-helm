@@ -1,5 +1,11 @@
 ---
 suite: otelCollectorJaeger
+# otel-collector.Deployment.yaml includes otel-collector.ConfigMap.yaml for its checksum.
+templates:
+  - otel-collector/otel-collector.Deployment.yaml
+  - otel-collector/otel-collector.ConfigMap.yaml
+  - jaeger/jaeger.Deployment.yaml
+  - jaeger/jaeger.ConfigMap.yaml
 tests:
   - it: should use the logging exporter when Jaeger is disabled and no exporter has been set
     template: otel-collector/otel-collector.Deployment.yaml
@@ -83,7 +89,8 @@ tests:
           path: data["config.yaml"]
           pattern: "\\nservice:\\n  telemetry:\\n    metrics:\\n(\\s*#[^\\n]*\\n)*      readers:\\n        - pull:\\n            exporter:\\n              prometheus:\\n                host: \"0\\.0\\.0\\.0\"\\n                port: 8888\\n"
   - it: should fail if a configuration is provided and jaeger is enabled
-    template: otel-collector/otel-collector.ConfigMap.yaml
+    # The Deployment includes the ConfigMap for its checksum, so it hits the ConfigMap's fail first.
+    template: otel-collector/otel-collector.Deployment.yaml
     set:
       openTelemetry:
         gateway:
