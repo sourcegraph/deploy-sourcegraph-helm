@@ -49,3 +49,14 @@ tests:
   asserts:
   - notExists:
       path: spec.template.spec.securityContext
+
+- it: should roll the pod when the collector config changes
+  set:
+    openTelemetry.gateway.config.traces.exporters:
+      otlp:
+        endpoint: api.honeycomb.io:443
+  asserts:
+  - equal:
+      path: spec.template.metadata.annotations["checksum/otel-collector-config"]
+      # sha256 of the traces values as toJson renders them, defaults included
+      value: 1b5438a2518d20a55c13cf255ceaaf8519e0ad9f2a36a2727be75158e8e3e012

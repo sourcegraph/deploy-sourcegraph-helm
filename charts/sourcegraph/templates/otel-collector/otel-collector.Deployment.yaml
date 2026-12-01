@@ -24,6 +24,8 @@ spec:
     metadata:
       annotations:
         kubectl.kubernetes.io/default-container: otel-collector
+        # The collector reads its config only at startup, so roll the pod when the configured traces pipeline changes.
+        checksum/otel-collector-config: {{ toJson .Values.openTelemetry.gateway.config.traces | sha256sum }}
       {{- if .Values.sourcegraph.podAnnotations }}
       {{- toYaml .Values.sourcegraph.podAnnotations | nindent 8 }}
       {{- end }}
