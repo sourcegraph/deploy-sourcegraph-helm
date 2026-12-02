@@ -13,6 +13,11 @@ metadata:
     {{- end }}
   name: {{ .Values.zoektSearcher.name }}
 spec:
+  # During a rolling update, wait after a searcher turns Ready before
+  # restarting the next one, so that frontends resume sending it searches
+  # first. Without this, searches came back incomplete for a few seconds when
+  # one searcher stopped right after the previous one turned Ready.
+  minReadySeconds: 30
   replicas: {{ .Values.zoektSearcher.replicaCount }}
   revisionHistoryLimit: {{ .Values.sourcegraph.revisionHistoryLimit }}
   selector:

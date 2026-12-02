@@ -116,6 +116,10 @@ tests:
       value: zoekt-searcher
     template: zoekt/zoekt-searcher.StatefulSet.yaml
   - equal:
+      path: spec.minReadySeconds
+      value: 30
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
       path: metadata.name
       value: zoekt-searcher
     template: zoekt/zoekt-searcher.Service.yaml
