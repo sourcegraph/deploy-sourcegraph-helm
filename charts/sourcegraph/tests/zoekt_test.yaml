@@ -13,6 +13,8 @@ templates:
 - zoekt/zoekt-searcher.PodDisruptionBudget.yaml
 - zoekt/zoekt-searcher.ServiceAccount.yaml
 - zoekt/zoekt-indexer.Deployment.yaml
+- zoekt/zoekt-indexer.PodDisruptionBudget.yaml
+- zoekt/zoekt-indexer.ServiceAccount.yaml
 - zoekt/zoekt-indexer.Service.yaml
 - zoekt/zoekt-indexer.StorageClass.yaml
 - frontend/sourcegraph-frontend.Deployment.yaml
@@ -57,9 +59,14 @@ tests:
         value: "true"
     template: frontend/sourcegraph-frontend.Deployment.yaml
 
-- it: should not render the zoekt-searcher PodDisruptionBudget or ServiceAccount when the Zoekt services are disabled
+- it: should not render the Zoekt PodDisruptionBudgets or ServiceAccounts when the Zoekt services are disabled
   set:
     zoektSearcher:
+      podDisruptionBudget:
+        maxUnavailable: 1
+      serviceAccount:
+        create: true
+    zoektIndexer:
       podDisruptionBudget:
         maxUnavailable: 1
       serviceAccount:
@@ -71,6 +78,12 @@ tests:
   - hasDocuments:
       count: 0
     template: zoekt/zoekt-searcher.ServiceAccount.yaml
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-indexer.PodDisruptionBudget.yaml
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-indexer.ServiceAccount.yaml
 
 - it: should run both fleets with distinct names when the Zoekt services are enabled
   set:
@@ -274,9 +287,8 @@ tests:
       path: spec.template.spec.serviceAccountName
       value: custom-searcher
     template: zoekt/zoekt-searcher.StatefulSet.yaml
-  - equal:
+  - notExists:
       path: spec.template.spec.serviceAccountName
-      value: custom-searcher
     template: zoekt/zoekt-indexer.Deployment.yaml
   - equal:
       path: metadata.name
@@ -392,9 +404,8 @@ tests:
   - hasDocuments:
       count: 0
     template: zoekt/zoekt-searcher.Service.yaml
-  # The indexer pods run as the searchers' ServiceAccount.
   - hasDocuments:
-      count: 1
+      count: 0
     template: zoekt/zoekt-searcher.ServiceAccount.yaml
 
 - it: should default the indexer image tag to the chart appVersion
@@ -614,3 +625,35 @@ tests:
   - hasDocuments:
       count: 0
     template: zoekt/zoekt-indexer.StorageClass.yaml
+
+- it: should give the indexer its own ServiceAccount and PodDisruptionBudget
+  set:
+    zoektIndexer:
+      enabled: true
+      podDisruptionBudget:
+        maxUnavailable: 1
+      serviceAccount:
+        create: true
+        annotations:
+          iam.gke.io/gcp-service-account: indexer@example.iam.gserviceaccount.com
+  asserts:
+  - equal:
+      path: spec.template.spec.serviceAccountName
+      value: zoekt-indexer
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - equal:
+      path: metadata.name
+      value: zoekt-indexer
+    template: zoekt/zoekt-indexer.ServiceAccount.yaml
+  - equal:
+      path: metadata.annotations["iam.gke.io/gcp-service-account"]
+      value: indexer@example.iam.gserviceaccount.com
+    template: zoekt/zoekt-indexer.ServiceAccount.yaml
+  - equal:
+      path: spec.maxUnavailable
+      value: 1
+    template: zoekt/zoekt-indexer.PodDisruptionBudget.yaml
+  - equal:
+      path: spec.selector.matchLabels.app
+      value: zoekt-indexer
+    template: zoekt/zoekt-indexer.PodDisruptionBudget.yaml

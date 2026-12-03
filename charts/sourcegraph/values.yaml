@@ -691,8 +691,15 @@ zoektIndexer:
   enabled: false
   # -- Number of `zoekt-indexer` pods
   replicaCount: 2
-  # -- Name of the indexer Deployment and its metrics Service
+  # -- Name of the indexer Deployment, its metrics Service, PodDisruptionBudget, and ServiceAccount
   name: "zoekt-indexer"
+  # -- Pod disruption budget for `zoekt-indexer`. Configure either `minAvailable` or `maxUnavailable` to enable it.
+  podDisruptionBudget: {}
+  serviceAccount:
+    # -- Enable creation of ServiceAccount for `zoekt-indexer`
+    create: false
+    # -- Name of the ServiceAccount to be created or an existing ServiceAccount
+    name: ""
   # -- Environment variables for the `zoekt-indexer` container
   env:
     DEPLOY_TYPE:
@@ -735,7 +742,7 @@ zoektIndexer:
 zoektSearcher:
   # -- Enable the `zoekt-searcher` StatefulSet, which downloads and serves the shards the Zoekt indexers publish.
   # Experimental: the frontend searches it only with `SRC_ZOEKT_INDEXER_ENABLED` set. The indexer pods share its
-  # ServiceAccount, security contexts, and scheduling settings. See [Zoekt indexer and searchers](#zoekt-indexer-and-searchers).
+  # security contexts and scheduling settings. See [Zoekt indexer and searchers](#zoekt-indexer-and-searchers).
   enabled: false
   # -- Environment variables for the `zoekt-searcher` container
   env:
@@ -794,7 +801,7 @@ zoektSearcher:
     fsGroup: 101
     fsGroupChangePolicy: "OnRootMismatch"
   serviceAccount:
-    # -- Enable creation of ServiceAccount for `zoekt-searcher` and `zoekt-indexer`
+    # -- Enable creation of ServiceAccount for `zoekt-searcher`
     create: false
     # -- Name of the ServiceAccount to be created or an existing ServiceAccount
     name: ""
