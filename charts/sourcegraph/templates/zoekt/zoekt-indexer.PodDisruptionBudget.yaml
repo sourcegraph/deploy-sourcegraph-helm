@@ -2,6 +2,10 @@
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
+  {{- with include "sourcegraph.objectLabels" (list . .Values.zoektSearcher) }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
   name: {{ .Values.zoektIndexer.name }}
 spec:
   {{- toYaml .Values.zoektIndexer.podDisruptionBudget | nindent 2 }}

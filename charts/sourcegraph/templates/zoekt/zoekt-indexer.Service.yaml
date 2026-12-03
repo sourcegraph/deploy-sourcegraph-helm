@@ -8,6 +8,9 @@ metadata:
     prometheus.io/port: "6060"
     sourcegraph.prometheus/scrape: "true"
   labels:
+    {{- with include "sourcegraph.serviceLabels" (list . (dict)) }}
+    {{- . | nindent 4 }}
+    {{- end }}
     app: {{ $indexer.name }}
     deploy: sourcegraph
     app.kubernetes.io/component: zoekt-indexer

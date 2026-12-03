@@ -6,12 +6,12 @@ metadata:
   annotations:
     description: Builds indexed search shards and publishes them through object storage for Zoekt searchers.
   labels:
-    {{- include "sourcegraph.labels" . | nindent 4 }}
-    {{- if .Values.zoektSearcher.labels }}
-      {{- toYaml .Values.zoektSearcher.labels | nindent 4 }}
-    {{- end }}
     deploy: sourcegraph
     app.kubernetes.io/component: zoekt-indexer
+    {{- include "sourcegraph.helmLabels" . | nindent 4 }}
+    {{- with include "sourcegraph.objectLabels" (list . .Values.zoektSearcher) }}
+    {{- . | nindent 4 }}
+    {{- end }}
   name: {{ $indexer.name }}
 spec:
   replicas: {{ $indexer.replicaCount }}
@@ -37,8 +37,8 @@ spec:
       {{- end }}
       labels:
       {{- include "sourcegraph.selectorLabels" (list . .Values.zoektSearcher) | nindent 8 }}
-      {{- if .Values.sourcegraph.podLabels }}
-      {{- toYaml .Values.sourcegraph.podLabels | nindent 8 }}
+      {{- with include "sourcegraph.podLabels" (list . (dict "extraSelectorLabels" .Values.zoektSearcher.extraSelectorLabels)) }}
+      {{- . | nindent 8 }}
       {{- end }}
         app: zoekt-indexer
         deploy: sourcegraph

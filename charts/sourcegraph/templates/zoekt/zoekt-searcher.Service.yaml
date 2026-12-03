@@ -12,12 +12,12 @@ metadata:
     {{- toYaml .Values.zoektSearcher.serviceAnnotations | nindent 4 }}
     {{- end }}
   labels:
+    {{- with include "sourcegraph.serviceLabels" (list . .Values.zoektSearcher) }}
+    {{- . | nindent 4 }}
+    {{- end }}
     app: zoekt-searcher
     deploy: sourcegraph
     app.kubernetes.io/component: zoekt-searcher
-    {{- if .Values.zoektSearcher.serviceLabels }}
-      {{- toYaml .Values.zoektSearcher.serviceLabels | nindent 4 }}
-    {{- end }}
   name: zoekt-searcher
 spec:
   clusterIP: None
