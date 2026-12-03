@@ -84,3 +84,13 @@ pgsql:
 prometheus:
   serviceAccount:
     create: true
+zoektIndexer:
+  enabled: true
+  podDisruptionBudget: *id001
+  serviceAccount:
+    create: true
+zoektSearcher:
+  enabled: true
+  podDisruptionBudget: *id001
+  serviceAccount:
+    create: true

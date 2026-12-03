@@ -1,0 +1,16 @@
+{{- if and .Values.zoektIndexer.enabled .Values.zoektIndexer.podDisruptionBudget }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  {{- with include "sourcegraph.objectLabels" (list . .Values.zoektSearcher) }}
+  labels:
+    {{- . | nindent 4 }}
+  {{- end }}
+  name: {{ .Values.zoektIndexer.name }}
+spec:
+  {{- toYaml .Values.zoektIndexer.podDisruptionBudget | nindent 2 }}
+  selector:
+    matchLabels:
+      {{- include "sourcegraph.selectorLabels" (list . .Values.zoektSearcher) | nindent 6 }}
+      app: zoekt-indexer
+{{- end }}

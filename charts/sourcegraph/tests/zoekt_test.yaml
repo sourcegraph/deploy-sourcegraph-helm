@@ -1,0 +1,659 @@
+suite: zoekt
+release:
+  name: sourcegraph
+  namespace: sourcegraph
+templates:
+- indexed-search/indexed-search.StatefulSet.yaml
+- indexed-search/indexed-search.IndexerService.yaml
+- indexed-search/indexed-search.Service.yaml
+- indexed-search/indexed-search.PodDisruptionBudget.yaml
+- indexed-search/indexed-search.ServiceAccount.yaml
+- zoekt/zoekt-searcher.StatefulSet.yaml
+- zoekt/zoekt-searcher.Service.yaml
+- zoekt/zoekt-searcher.PodDisruptionBudget.yaml
+- zoekt/zoekt-searcher.ServiceAccount.yaml
+- zoekt/zoekt-indexer.Deployment.yaml
+- zoekt/zoekt-indexer.PodDisruptionBudget.yaml
+- zoekt/zoekt-indexer.ServiceAccount.yaml
+- zoekt/zoekt-indexer.Service.yaml
+- zoekt/zoekt-indexer.StorageClass.yaml
+- frontend/sourcegraph-frontend.Deployment.yaml
+- gitserver/gitserver.StatefulSet.yaml
+- worker/worker.Deployment.yaml
+- searcher/searcher.StatefulSet.yaml
+tests:
+- it: should render no zoekt objects and the default indexed-search layout when the Zoekt services are disabled
+  asserts:
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-searcher.Service.yaml
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-indexer.Service.yaml
+  - equal:
+      path: metadata.name
+      value: indexed-search
+    template: indexed-search/indexed-search.StatefulSet.yaml
+  - lengthEqual:
+      path: spec.template.spec.containers
+      count: 2
+    template: indexed-search/indexed-search.StatefulSet.yaml
+  - equal:
+      path: metadata.annotations["prometheus.io/port"]
+      value: "6070"
+    template: indexed-search/indexed-search.Service.yaml
+  - equal:
+      path: metadata.name
+      value: indexed-search-indexer
+    template: indexed-search/indexed-search.IndexerService.yaml
+  - notContains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_ZOEKT_INDEXER_ENABLED
+        value: "true"
+    template: frontend/sourcegraph-frontend.Deployment.yaml
+
+- it: should not render the Zoekt PodDisruptionBudgets or ServiceAccounts when the Zoekt services are disabled
+  set:
+    zoektSearcher:
+      podDisruptionBudget:
+        maxUnavailable: 1
+      serviceAccount:
+        create: true
+    zoektIndexer:
+      podDisruptionBudget:
+        maxUnavailable: 1
+      serviceAccount:
+        create: true
+  asserts:
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-searcher.PodDisruptionBudget.yaml
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-searcher.ServiceAccount.yaml
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-indexer.PodDisruptionBudget.yaml
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-indexer.ServiceAccount.yaml
+
+- it: should run both fleets with distinct names when the Zoekt services are enabled
+  set:
+    zoektSearcher:
+      enabled: true
+    zoektIndexer:
+      enabled: true
+  asserts:
+  - equal:
+      path: metadata.name
+      value: indexed-search
+    template: indexed-search/indexed-search.StatefulSet.yaml
+  - lengthEqual:
+      path: spec.template.spec.containers
+      count: 2
+    template: indexed-search/indexed-search.StatefulSet.yaml
+  - equal:
+      path: metadata.name
+      value: indexed-search
+    template: indexed-search/indexed-search.Service.yaml
+  - equal:
+      path: metadata.annotations["prometheus.io/port"]
+      value: "6070"
+    template: indexed-search/indexed-search.Service.yaml
+  - equal:
+      path: metadata.name
+      value: indexed-search-indexer
+    template: indexed-search/indexed-search.IndexerService.yaml
+  - equal:
+      path: spec.selector.app
+      value: indexed-search
+    template: indexed-search/indexed-search.IndexerService.yaml
+  - equal:
+      path: metadata.name
+      value: zoekt-searcher
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
+      path: spec.serviceName
+      value: zoekt-searcher
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
+      path: spec.selector.matchLabels.app
+      value: zoekt-searcher
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
+      path: metadata.name
+      value: zoekt-searcher
+    template: zoekt/zoekt-searcher.Service.yaml
+  - equal:
+      path: spec.selector.app
+      value: zoekt-searcher
+    template: zoekt/zoekt-searcher.Service.yaml
+  - equal:
+      path: spec.publishNotReadyAddresses
+      value: true
+    template: zoekt/zoekt-searcher.Service.yaml
+  - equal:
+      path: metadata.name
+      value: zoekt-indexer
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - equal:
+      path: spec.template.metadata.labels.app
+      value: zoekt-indexer
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - equal:
+      path: metadata.name
+      value: zoekt-indexer
+    template: zoekt/zoekt-indexer.Service.yaml
+  - equal:
+      path: spec.selector.app
+      value: zoekt-indexer
+    template: zoekt/zoekt-indexer.Service.yaml
+
+- it: should run a single Zoekt searcher container in zoekt-searcher
+  set:
+    zoektIndexer:
+      enabled: true
+    zoektSearcher:
+      enabled: true
+      image:
+        repository: sg-local
+        tag: dev
+  template: zoekt/zoekt-searcher.StatefulSet.yaml
+  asserts:
+  - lengthEqual:
+      path: spec.template.spec.containers
+      count: 1
+  - equal:
+      path: spec.template.spec.containers[0].name
+      value: zoekt-searcher
+  - equal:
+      path: spec.template.spec.containers[0].image
+      value: sg-local/zoekt-searcher:dev
+  - equal:
+      path: spec.replicas
+      value: 2
+  - equal:
+      path: spec.podManagementPolicy
+      value: OrderedReady
+  - equal:
+      path: spec.updateStrategy.type
+      value: RollingUpdate
+  - equal:
+      path: spec.template.spec.terminationGracePeriodSeconds
+      value: 30
+  - equal:
+      path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+      value: /ready
+  - equal:
+      path: spec.volumeClaimTemplates[0].spec.resources.requests.storage
+      value: 200Gi
+  - notContains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_ZOEKT_WARM_REPLICAS
+      any: true
+
+- it: should default the webserver image tag to the chart appVersion
+  set:
+    zoektSearcher:
+      enabled: true
+    zoektIndexer:
+      enabled: true
+  chart:
+    appVersion: 1.2.3
+  template: zoekt/zoekt-searcher.StatefulSet.yaml
+  asserts:
+  - equal:
+      path: spec.template.spec.containers[0].image
+      value: index.docker.io/sourcegraph/zoekt-searcher:1.2.3
+
+- it: should apply the zoektSearcher settings to the webservers
+  set:
+    zoektIndexer:
+      enabled: true
+    zoektSearcher:
+      enabled: true
+      name: custom-searcher
+      replicaCount: 4
+      terminationGracePeriodSeconds: 120
+      storageSize: 50Gi
+      storageClassName: fast
+      storageLabels:
+        example.com/project: sourcegraph
+      podLabels:
+        example.com/team: search
+      nodeSelector:
+        pool: search
+      command: ["/bin/webserver"]
+      args: ["-v"]
+      podDisruptionBudget:
+        maxUnavailable: 1
+      serviceAccount:
+        create: true
+  asserts:
+  - equal:
+      path: metadata.name
+      value: custom-searcher
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
+      path: spec.serviceName
+      value: zoekt-searcher
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
+      path: spec.replicas
+      value: 4
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
+      path: spec.template.spec.terminationGracePeriodSeconds
+      value: 120
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
+      path: spec.volumeClaimTemplates[0].spec.resources.requests.storage
+      value: 50Gi
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
+      path: spec.volumeClaimTemplates[0].spec.storageClassName
+      value: fast
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
+      path: spec.volumeClaimTemplates[0].metadata.labels["example.com/project"]
+      value: sourcegraph
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
+      path: spec.template.metadata.labels["example.com/team"]
+      value: search
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
+      path: spec.template.spec.nodeSelector.pool
+      value: search
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
+      path: spec.template.spec.containers[0].command
+      value: ["/bin/webserver"]
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
+      path: spec.template.spec.containers[0].args
+      value: ["-v"]
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
+      path: spec.template.spec.serviceAccountName
+      value: custom-searcher
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - notExists:
+      path: spec.template.spec.serviceAccountName
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - equal:
+      path: metadata.name
+      value: custom-searcher
+    template: zoekt/zoekt-searcher.ServiceAccount.yaml
+  - equal:
+      path: metadata.name
+      value: custom-searcher
+    template: zoekt/zoekt-searcher.PodDisruptionBudget.yaml
+  - equal:
+      path: spec.selector.matchLabels.app
+      value: zoekt-searcher
+    template: zoekt/zoekt-searcher.PodDisruptionBudget.yaml
+  - equal:
+      path: metadata.name
+      value: zoekt-searcher
+    template: zoekt/zoekt-searcher.Service.yaml
+
+- it: should set the indexer's own env and leave the SRC_ZOEKT settings to the operator
+  set:
+    zoektSearcher:
+      enabled: true
+    zoektIndexer:
+      enabled: true
+  asserts:
+  - equal:
+      path: spec.replicas
+      value: 2
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - contains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_ZOEKT_INDEXER_SCRATCH_DIR
+        value: /data/scratch
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - notContains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_ZOEKT_INDEXER_ENABLED
+      any: true
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - notContains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_ZOEKT_INDEXER_ENABLED
+      any: true
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - notContains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_ZOEKT_INDEXER_ENABLED
+      any: true
+    template: frontend/sourcegraph-frontend.Deployment.yaml
+  - notContains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_ZOEKT_SEARCHER_ROUTING
+      any: true
+    template: frontend/sourcegraph-frontend.Deployment.yaml
+  - notContains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_ZOEKT_SEARCHER_ROUTING
+      any: true
+    template: worker/worker.Deployment.yaml
+  - notContains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_ZOEKT_SEARCHER_ROUTING
+      any: true
+    template: searcher/searcher.StatefulSet.yaml
+
+- it: should pass the operator's SRC_ZOEKT settings through each service's env
+  set:
+    zoektSearcher:
+      enabled: true
+      env:
+        SRC_ZOEKT_INDEXER_ENABLED:
+          value: "true"
+    zoektIndexer:
+      enabled: true
+      env:
+        SRC_ZOEKT_INDEXER_ENABLED:
+          value: "true"
+  asserts:
+  - contains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_ZOEKT_INDEXER_ENABLED
+        value: "true"
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - contains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_ZOEKT_INDEXER_ENABLED
+        value: "true"
+    template: zoekt/zoekt-indexer.Deployment.yaml
+
+- it: should render each Zoekt service on its own
+  set:
+    zoektIndexer:
+      enabled: true
+    zoektSearcher:
+      serviceAccount:
+        create: true
+  asserts:
+  - hasDocuments:
+      count: 1
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-searcher.Service.yaml
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-searcher.ServiceAccount.yaml
+
+- it: should default the indexer image tag to the chart appVersion
+  set:
+    zoektIndexer:
+      enabled: true
+  chart:
+    appVersion: 1.2.3
+  template: zoekt/zoekt-indexer.Deployment.yaml
+  asserts:
+  - equal:
+      path: spec.template.spec.containers[0].image
+      value: index.docker.io/sourcegraph/zoekt-indexer:1.2.3
+
+- it: should remove the indexed-search objects when indexedSearch.enabled is false
+  set:
+    zoektSearcher:
+      enabled: true
+    zoektIndexer:
+      enabled: true
+    indexedSearch:
+      enabled: false
+      podDisruptionBudget:
+        maxUnavailable: 1
+      serviceAccount:
+        create: true
+  asserts:
+  - hasDocuments:
+      count: 0
+    template: indexed-search/indexed-search.StatefulSet.yaml
+  - hasDocuments:
+      count: 0
+    template: indexed-search/indexed-search.Service.yaml
+  - hasDocuments:
+      count: 0
+    template: indexed-search/indexed-search.IndexerService.yaml
+  - hasDocuments:
+      count: 0
+    template: indexed-search/indexed-search.PodDisruptionBudget.yaml
+  - hasDocuments:
+      count: 0
+    template: indexed-search/indexed-search.ServiceAccount.yaml
+  - hasDocuments:
+      count: 1
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - hasDocuments:
+      count: 1
+    template: zoekt/zoekt-indexer.Deployment.yaml
+
+- it: should scrape zoekt metrics from the debug port
+  set:
+    zoektSearcher:
+      enabled: true
+    zoektIndexer:
+      enabled: true
+  asserts:
+  - equal:
+      path: metadata.annotations["prometheus.io/port"]
+      value: "6060"
+    template: zoekt/zoekt-searcher.Service.yaml
+  - equal:
+      path: metadata.annotations["prometheus.io/port"]
+      value: "6060"
+    template: zoekt/zoekt-indexer.Service.yaml
+  - equal:
+      path: metadata.annotations["sourcegraph.prometheus/scrape"]
+      value: "true"
+    template: zoekt/zoekt-indexer.Service.yaml
+
+- it: should stop the frontend from discovering indexed-search once it is removed
+  set:
+    zoektSearcher:
+      enabled: true
+    zoektIndexer:
+      enabled: true
+    indexedSearch:
+      enabled: false
+  template: frontend/sourcegraph-frontend.Deployment.yaml
+  asserts:
+  - contains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: INDEXED_SEARCH_SERVERS
+        value: ""
+  - contains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: INDEXED_SEARCH_INDEXER
+        value: ""
+
+- it: should keep the frontend's indexed-search discovery while indexed-search runs
+  set:
+    zoektSearcher:
+      enabled: true
+    zoektIndexer:
+      enabled: true
+  template: frontend/sourcegraph-frontend.Deployment.yaml
+  asserts:
+  - notContains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: INDEXED_SEARCH_SERVERS
+        value: ""
+      any: true
+
+- it: should let frontend.env override the indexed-search addresses once it is removed
+  set:
+    indexedSearch:
+      enabled: false
+    frontend:
+      env:
+        INDEXED_SEARCH_SERVERS:
+          value: "zoekt-0:6070"
+  template: frontend/sourcegraph-frontend.Deployment.yaml
+  asserts:
+  - contains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: INDEXED_SEARCH_SERVERS
+        value: "zoekt-0:6070"
+  - notContains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: INDEXED_SEARCH_SERVERS
+        value: ""
+  - contains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: INDEXED_SEARCH_INDEXER
+        value: ""
+
+- it: should give each indexer pod a scratch claim whose disk is deleted with it
+  set:
+    zoektSearcher:
+      enabled: true
+    zoektIndexer:
+      enabled: true
+  asserts:
+  - equal:
+      path: spec.template.spec.volumes[0].ephemeral.volumeClaimTemplate.spec
+      value:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: sourcegraph-scratch
+        resources:
+          requests:
+            storage: 100Gi
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - isNull:
+      path: spec.template.spec.containers[0].resources.requests.ephemeral-storage
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - equal:
+      path: metadata.name
+      value: sourcegraph-scratch
+    template: zoekt/zoekt-indexer.StorageClass.yaml
+  - equal:
+      path: reclaimPolicy
+      value: Delete
+    template: zoekt/zoekt-indexer.StorageClass.yaml
+  - equal:
+      path: volumeBindingMode
+      value: WaitForFirstConsumer
+    template: zoekt/zoekt-indexer.StorageClass.yaml
+
+- it: should use the configured scratch storage class without creating one
+  set:
+    zoektIndexer:
+      enabled: true
+      scratch:
+        storageClassName: fast-delete
+  asserts:
+  - equal:
+      path: spec.template.spec.volumes[0].ephemeral.volumeClaimTemplate.spec.storageClassName
+      value: fast-delete
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-indexer.StorageClass.yaml
+
+- it: should leave the scratch claim on the cluster's default storage class when the chart creates none
+  set:
+    zoektSearcher:
+      enabled: true
+    zoektIndexer:
+      enabled: true
+    storageClass:
+      create: false
+  asserts:
+  - notExists:
+      path: spec.template.spec.volumes[0].ephemeral.volumeClaimTemplate.spec.storageClassName
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-indexer.StorageClass.yaml
+
+- it: should use an emptyDir with a matching ephemeral-storage request when asked
+  set:
+    zoektIndexer:
+      enabled: true
+      scratch:
+        persistentVolume: false
+        size: 50Gi
+  asserts:
+  - equal:
+      path: spec.template.spec.volumes[0]
+      value:
+        name: scratch
+        emptyDir:
+          sizeLimit: 50Gi
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - equal:
+      path: spec.template.spec.containers[0].resources.requests
+      value:
+        cpu: "1"
+        memory: 1G
+        ephemeral-storage: 50Gi
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - hasDocuments:
+      count: 0
+    template: zoekt/zoekt-indexer.StorageClass.yaml
+
+- it: should give the indexer its own ServiceAccount and PodDisruptionBudget
+  set:
+    zoektIndexer:
+      enabled: true
+      podDisruptionBudget:
+        maxUnavailable: 1
+      serviceAccount:
+        create: true
+        annotations:
+          iam.gke.io/gcp-service-account: indexer@example.iam.gserviceaccount.com
+  asserts:
+  - equal:
+      path: spec.template.spec.serviceAccountName
+      value: zoekt-indexer
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - equal:
+      path: metadata.name
+      value: zoekt-indexer
+    template: zoekt/zoekt-indexer.ServiceAccount.yaml
+  - equal:
+      path: metadata.annotations["iam.gke.io/gcp-service-account"]
+      value: indexer@example.iam.gserviceaccount.com
+    template: zoekt/zoekt-indexer.ServiceAccount.yaml
+  - equal:
+      path: spec.maxUnavailable
+      value: 1
+    template: zoekt/zoekt-indexer.PodDisruptionBudget.yaml
+  - equal:
+      path: spec.selector.matchLabels.app
+      value: zoekt-indexer
+    template: zoekt/zoekt-indexer.PodDisruptionBudget.yaml

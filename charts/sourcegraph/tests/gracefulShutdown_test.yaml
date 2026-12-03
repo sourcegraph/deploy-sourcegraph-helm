@@ -123,3 +123,43 @@ tests:
         name: SRC_GRACEFUL_SHUTDOWN_TIMEOUT
         value: 15s
     documentIndex: 0
+- it: should render global defaults for the Zoekt searcher
+  template: zoekt/zoekt-searcher.StatefulSet.yaml
+  set:
+    zoektSearcher.enabled: true
+  asserts:
+  - equal:
+      path: spec.template.spec.terminationGracePeriodSeconds
+      value: 30
+  - contains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_PRE_SHUTDOWN_PAUSE
+        value: 5s
+  - contains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_GRACEFUL_SHUTDOWN_TIMEOUT
+        value: 15s
+- it: should render service overrides for the Zoekt indexer
+  template: zoekt/zoekt-indexer.Deployment.yaml
+  set:
+    zoektIndexer:
+      enabled: true
+      preShutdownPause: 7s
+      gracefulShutdownTimeout: 25s
+      terminationGracePeriodSeconds: 35
+  asserts:
+  - equal:
+      path: spec.template.spec.terminationGracePeriodSeconds
+      value: 35
+  - contains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_PRE_SHUTDOWN_PAUSE
+        value: 7s
+  - contains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_GRACEFUL_SHUTDOWN_TIMEOUT
+        value: 25s

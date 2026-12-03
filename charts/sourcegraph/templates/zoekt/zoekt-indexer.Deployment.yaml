@@ -1,0 +1,136 @@
+{{- if .Values.zoektIndexer.enabled -}}
+{{- $indexer := .Values.zoektIndexer -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    description: Builds indexed search shards and publishes them through object storage for Zoekt searchers.
+  labels:
+    deploy: sourcegraph
+    app.kubernetes.io/component: zoekt-indexer
+    {{- include "sourcegraph.helmLabels" . | nindent 4 }}
+    {{- with include "sourcegraph.objectLabels" (list . .Values.zoektSearcher) }}
+    {{- . | nindent 4 }}
+    {{- end }}
+  name: {{ $indexer.name }}
+spec:
+  replicas: {{ $indexer.replicaCount }}
+  revisionHistoryLimit: {{ .Values.sourcegraph.revisionHistoryLimit }}
+  selector:
+    matchLabels:
+      {{- include "sourcegraph.selectorLabels" (list . .Values.zoektSearcher) | nindent 6 }}
+      app: zoekt-indexer
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/default-container: zoekt-indexer
+      {{- if .Values.sourcegraph.podAnnotations }}
+      {{- toYaml .Values.sourcegraph.podAnnotations | nindent 8 }}
+      {{- end }}
+      {{- if .Values.zoektSearcher.podAnnotations }}
+      {{- toYaml .Values.zoektSearcher.podAnnotations | nindent 8 }}
+      {{- end }}
+      labels:
+      {{- include "sourcegraph.selectorLabels" (list . .Values.zoektSearcher) | nindent 8 }}
+      {{- with include "sourcegraph.podLabels" (list . (dict "extraSelectorLabels" .Values.zoektSearcher.extraSelectorLabels)) }}
+      {{- . | nindent 8 }}
+      {{- end }}
+        app: zoekt-indexer
+        deploy: sourcegraph
+    spec:
+      {{- include "sourcegraph.terminationGracePeriodSeconds" (list . "zoektIndexer") | nindent 6 }}
+      containers:
+      - name: zoekt-indexer
+        image: {{ include "sourcegraph.zoekt.image" (list . $indexer.image) }}
+        imagePullPolicy: {{ .Values.sourcegraph.image.pullPolicy }}
+        {{- with $indexer.command }}
+        command:
+          {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- with $indexer.args }}
+        args:
+          {{- toYaml . | nindent 8 }}
+        {{- end }}
+        terminationMessagePolicy: FallbackToLogsOnError
+        env:
+        {{- range $name, $item := $indexer.env }}
+        - name: {{ $name }}
+          {{- $item | toYaml | nindent 10 }}
+        {{- end }}
+        - name: HOSTNAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: TMPDIR
+          value: /data
+        {{- include "sourcegraph.gracefulShutdownEnv" (list . "zoektIndexer") | nindent 8 }}
+        - name: HOME
+          value: /data
+        # The indexer deletes this directory's contents at startup.
+        - name: SRC_ZOEKT_INDEXER_SCRATCH_DIR
+          value: /data/scratch
+        {{- if not .Values.sourcegraph.disableKubernetesSecrets }}
+        {{- include "sourcegraph.databaseAuth" (list . "pgsql" "PG") | nindent 8 }}
+        {{- end }}
+        {{- include "sourcegraph.redisConnection" . | nindent 8 }}
+        {{- include "sourcegraph.openTelemetryEnv" . | nindent 8 }}
+        {{- if .Values.openTelemetry.enabled }}
+        - name: OPENTELEMETRY_DISABLED
+          value: "false"
+        {{- end }}
+        ports:
+        - name: http-debug
+          containerPort: 6060
+        {{- if not .Values.sourcegraph.localDevMode }}
+        resources:
+          {{- $resources := deepCopy $indexer.resources }}
+          {{- if not $indexer.scratch.persistentVolume }}
+          {{- $_ := set $resources "requests" (merge (dict "ephemeral-storage" $indexer.scratch.size) (default (dict) $resources.requests)) }}
+          {{- end }}
+          {{- toYaml $resources | nindent 10 }}
+        {{- end }}
+        securityContext:
+          {{- toYaml .Values.zoektSearcher.containerSecurityContext | nindent 10 }}
+        volumeMounts:
+        - mountPath: /data
+          name: scratch
+      securityContext:
+        {{- toYaml .Values.zoektSearcher.podSecurityContext | nindent 8 }}
+      {{- include "sourcegraph.nodeSelector" (list . "zoektSearcher" ) | trim | nindent 6 }}
+      {{- include "sourcegraph.affinity" (list . "zoektSearcher" ) | trim | nindent 6 }}
+      {{- with include "sourcegraph.priorityClassName" (list . "zoektSearcher" ) | trim }}{{ . | nindent 6 }}{{- end }}
+      {{- include "sourcegraph.tolerations" (list . "zoektSearcher" ) | trim | nindent 6 }}
+      {{- with .Values.sourcegraph.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- include "sourcegraph.renderServiceAccountName" (list . "zoektIndexer") | trim | nindent 6 }}
+      volumes:
+      - name: scratch
+        {{- if $indexer.scratch.persistentVolume }}
+        ephemeral:
+          volumeClaimTemplate:
+            metadata:
+              labels:
+                deploy: sourcegraph
+                app.kubernetes.io/component: zoekt-indexer
+            spec:
+              accessModes: ["ReadWriteOnce"]
+              {{- if $indexer.scratch.storageClassName }}
+              storageClassName: {{ $indexer.scratch.storageClassName }}
+              {{- else if .Values.storageClass.create }}
+              storageClassName: {{ .Values.storageClass.name }}-scratch
+              {{- end }}
+              resources:
+                requests:
+                  storage: {{ $indexer.scratch.size }}
+        {{- else }}
+        emptyDir:
+          sizeLimit: {{ $indexer.scratch.size }}
+        {{- end }}
+{{- end }}
