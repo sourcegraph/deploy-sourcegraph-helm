@@ -700,8 +700,9 @@ zoektIndexer:
   # object storage for the Zoekt searchers. Experimental: it does nothing until `SRC_ZOEKT_INDEXER_ENABLED` is
   # set. See [Zoekt indexer and searchers](#zoekt-indexer-and-searchers).
   enabled: false
-  # -- Number of `zoekt-indexer` pods
-  replicaCount: 2
+  # -- Number of `zoekt-indexer` pods. A rollout starts a new pod before stopping an old one, so indexing does not
+  # pause during upgrades
+  replicaCount: 1
   # -- Name of the indexer Deployment, its metrics Service, PodDisruptionBudget, and ServiceAccount
   name: "zoekt-indexer"
   # -- Pod disruption budget for `zoekt-indexer`. Configure either `minAvailable` or `maxUnavailable` to enable it.
