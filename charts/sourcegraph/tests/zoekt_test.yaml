@@ -316,7 +316,7 @@ tests:
   asserts:
   - equal:
       path: spec.replicas
-      value: 2
+      value: 1
     template: zoekt/zoekt-indexer.Deployment.yaml
   - contains:
       path: spec.template.spec.containers[0].env
