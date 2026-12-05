@@ -600,7 +600,7 @@ In addition to the documented values, all services also support the following va
 | zoektIndexer.image.tag | string | `""` | Override the tag of the `zoekt-indexer` image |
 | zoektIndexer.name | string | `"zoekt-indexer"` | Name of the indexer Deployment, its metrics Service, PodDisruptionBudget, and ServiceAccount |
 | zoektIndexer.podDisruptionBudget | object | `{}` | Pod disruption budget for `zoekt-indexer`. Configure either `minAvailable` or `maxUnavailable` to enable it. |
-| zoektIndexer.replicaCount | int | `2` | Number of `zoekt-indexer` pods |
+| zoektIndexer.replicaCount | int | `1` | Number of `zoekt-indexer` pods. A rollout starts a new pod before stopping an old one, so indexing does not pause during upgrades |
 | zoektIndexer.resources | object | `{"limits":{"cpu":"4","memory":"4G"},"requests":{"cpu":"1","memory":"1G"}}` | Resource requests & limits for the `zoekt-indexer` container |
 | zoektIndexer.scratch.persistentVolume | bool | `true` | Back each indexer pod's scratch directory, where it fetches repositories and builds shards, with its own PersistentVolumeClaim (a generic ephemeral volume). Kubernetes deletes the claim, and with a `Delete` reclaim policy its disk, when the pod goes away, such as on scale-down or a rollout. Set to `false` to use an `emptyDir` on the node's disk instead, with a matching `ephemeral-storage` request |
 | zoektIndexer.scratch.size | string | `"100Gi"` | Size of the scratch volume: the claim's storage request, or the `emptyDir` size limit and `ephemeral-storage` request. Large monorepos need room for a fetch and its shards per concurrent job |
