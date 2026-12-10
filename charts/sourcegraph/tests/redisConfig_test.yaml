@@ -22,6 +22,18 @@ tests:
   - matchRegex:
       path: data["redis.conf"]
       pattern: "\nmaxmemory-policy allkeys-lru\n"
+- it: should keep redis-cache serving when a snapshot fails
+  template: redis/redis-cache.ConfigMap.yaml
+  asserts:
+  - matchRegex:
+      path: data["redis.conf"]
+      pattern: "\nstop-writes-on-bgsave-error no\n"
+- it: should keep the redis-store default of rejecting writes when a snapshot fails
+  template: redis/redis-store.ConfigMap.yaml
+  asserts:
+  - notMatchRegex:
+      path: data["redis.conf"]
+      pattern: "stop-writes-on-bgsave-error"
 - it: should keep the vendored maxmemory-policy for redis-store
   template: redis/redis-store.ConfigMap.yaml
   asserts:
