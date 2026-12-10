@@ -594,8 +594,7 @@ In addition to the documented values, all services also support the following va
 | zoektIndexer.command | list | `[]` | Command for the indexer container, replacing the image's entrypoint |
 | zoektIndexer.enabled | bool | `false` | Enable the `zoekt-indexer` Deployment, which builds indexed search shards and publishes them through object storage for the Zoekt searchers. Experimental: it does nothing until `SRC_ZOEKT_INDEXER_ENABLED` is set. See [Zoekt indexer and searchers](#zoekt-indexer-and-searchers). |
 | zoektIndexer.env | object | `{"DEPLOY_TYPE":{"value":"helm"}}` | Environment variables for the `zoekt-indexer` container |
-| zoektIndexer.image.defaultTag | string | `"{{ .Chart.AppVersion }}"` | Docker image tag for the `zoekt-indexer` image |
-| zoektIndexer.image.name | string | `"zoekt-indexer"` | Docker image name for the `zoekt-indexer` image |
+| zoektIndexer.image.name | string | `"zoekt-indexer"` | Docker image name for the `zoekt-indexer` image. The tag defaults to the chart's appVersion. |
 | zoektIndexer.image.repository | string | `""` | Override the global sourcegraph.image.repository for the `zoekt-indexer` image |
 | zoektIndexer.image.tag | string | `""` | Override the tag of the `zoekt-indexer` image |
 | zoektIndexer.name | string | `"zoekt-indexer"` | Name of the indexer Deployment, its metrics Service, PodDisruptionBudget, and ServiceAccount |

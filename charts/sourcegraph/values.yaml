@@ -717,9 +717,7 @@ zoektIndexer:
     DEPLOY_TYPE:
       value: helm
   image:
-    # -- Docker image tag for the `zoekt-indexer` image
-    defaultTag: "{{ .Chart.AppVersion }}"
-    # -- Docker image name for the `zoekt-indexer` image
+    # -- Docker image name for the `zoekt-indexer` image. The tag defaults to the chart's appVersion.
     name: "zoekt-indexer"
     # -- Override the global sourcegraph.image.repository for the `zoekt-indexer` image
     repository: ""

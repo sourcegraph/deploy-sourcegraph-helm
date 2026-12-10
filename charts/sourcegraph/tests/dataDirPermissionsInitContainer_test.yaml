@@ -6,6 +6,9 @@ tests:
 - it: should run the pgsql init container on the pgsql image
   template: pgsql/pgsql.StatefulSet.yaml
   set:
+    sourcegraph:
+      image:
+        repository: index.docker.io/sourcegraph
     pgsql:
       image:
         name: custom-postgres
@@ -17,6 +20,9 @@ tests:
 - it: should run the codeintel-db init container on the codeintel-db image
   template: codeintel-db/codeintel-db.StatefulSet.yaml
   set:
+    sourcegraph:
+      image:
+        repository: index.docker.io/sourcegraph
     codeIntelDB:
       image:
         name: custom-postgres
@@ -28,6 +34,9 @@ tests:
 - it: should run the codeinsights-db init container on the codeinsights-db image
   template: codeinsights-db/codeinsights-db.StatefulSet.yaml
   set:
+    sourcegraph:
+      image:
+        repository: index.docker.io/sourcegraph
     codeInsightsDB:
       image:
         name: custom-postgres
