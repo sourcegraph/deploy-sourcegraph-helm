@@ -4,7 +4,7 @@ kind: Role
 metadata:
   labels:
     {{- include "sourcegraph.helmLabels" . | nindent 4 }}
-    {{- with include "sourcegraph.objectLabels" (list . .Values.frontend) }}
+    {{- with include "sourcegraph.userLabels" (list .Values.sourcegraph.labels .Values.frontend.labels .Values.frontend.serviceAccount.labels) }}
     {{- . | nindent 4 }}
     {{- end }}
     category: rbac

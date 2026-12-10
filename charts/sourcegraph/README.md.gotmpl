@@ -114,9 +114,12 @@ your own, set:
 | Objects | Values |
 | --- | --- |
 | Workloads, ConfigMaps, Secrets, standalone PersistentVolumeClaims, ServiceAccounts, RBAC objects, PodDisruptionBudgets, and the Ingress of a component | `sourcegraph.labels`, then `<serviceName>.labels` |
+| Standalone PersistentVolumeClaims, of `blobstore`, `codeInsightsDB`, `codeIntelDB`, `pgsql`, `prometheus`, `redisCache`, and `redisStore` | The two values above, then `<serviceName>.storageLabels` |
+| ServiceAccounts, and the Roles, RoleBindings, ClusterRole, and ClusterRoleBinding of `frontend` and `prometheus` | The two values above, then `<serviceName>.serviceAccount.labels` |
 | Services | `sourcegraph.serviceLabels`, then `<serviceName>.serviceLabels`; for the `sourcegraph-frontend-internal` Service, `frontendInternal.serviceLabels` if set, else `frontend.serviceLabels`; `{}` for none |
 | Pods | `sourcegraph.podLabels`, then `<serviceName>.podLabels` |
 | Volume claim templates of StatefulSets | `<serviceName>.storageLabels` |
+| The `/tmp` scratch PersistentVolumeClaim of each `preciseCodeIntel` and `syntacticCodeIntel` pod, when `storageType` is `pvc` | `<serviceName>.storageLabels`; changing them restarts the pods |
 
 A later value wins, and each key is rendered once. The render fails if they set
 a label the chart sets itself: `app`, `deploy`, `group`, `type`,

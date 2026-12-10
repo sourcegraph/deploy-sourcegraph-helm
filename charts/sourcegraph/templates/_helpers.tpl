@@ -52,7 +52,7 @@ renders after these labels. Renders nothing when no label is set.
 {{- end -}}
 {{- range $key := list "app" "deploy" "group" "type" "worker-replica" "category" "app.kubernetes.io/component" "helm.sh/chart" "app.kubernetes.io/name" "app.kubernetes.io/instance" "app.kubernetes.io/version" "app.kubernetes.io/managed-by" -}}
 {{- if hasKey $labels $key -}}
-{{- fail (printf "sourcegraph.labels, sourcegraph.serviceLabels, sourcegraph.podLabels, and <serviceName>.labels, serviceLabels, and podLabels must not set the label %q, which the chart sets itself" $key) -}}
+{{- fail (printf "sourcegraph.labels, sourcegraph.serviceLabels, sourcegraph.podLabels, and <serviceName>.labels, serviceLabels, podLabels, storageLabels, and serviceAccount.labels must not set the label %q, which the chart sets itself" $key) -}}
 {{- end -}}
 {{- end -}}
 {{- with $labels }}{{ toYaml . }}{{ end -}}

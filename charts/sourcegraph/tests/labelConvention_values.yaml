@@ -9,6 +9,8 @@ sourcegraph:
     example.com/pod: p
 jaeger:
   enabled: true
+  serviceAccount:
+    create: true
 syntacticCodeIntel:
   enabled: true
   podDisruptionBudget: &id001
