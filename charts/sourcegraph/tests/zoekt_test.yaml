@@ -203,6 +203,9 @@ tests:
 
 - it: should default the webserver image tag to the chart appVersion
   set:
+    sourcegraph:
+      image:
+        repository: index.docker.io/sourcegraph
     zoektSearcher:
       enabled: true
     zoektIndexer:
@@ -410,6 +413,9 @@ tests:
 
 - it: should default the indexer image tag to the chart appVersion
   set:
+    sourcegraph:
+      image:
+        repository: index.docker.io/sourcegraph
     zoektIndexer:
       enabled: true
   chart:
