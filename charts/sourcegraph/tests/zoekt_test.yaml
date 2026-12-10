@@ -201,13 +201,15 @@ tests:
         name: SRC_ZOEKT_WARM_REPLICAS
       any: true
 
-- it: should default the webserver image tag to the chart appVersion
+- it: should default the webserver image tag to the chart appVersion when defaultTag is empty
   set:
     sourcegraph:
       image:
         repository: index.docker.io/sourcegraph
     zoektSearcher:
       enabled: true
+      image:
+        defaultTag: ""
     zoektIndexer:
       enabled: true
   chart:
@@ -411,13 +413,15 @@ tests:
       count: 0
     template: zoekt/zoekt-searcher.ServiceAccount.yaml
 
-- it: should default the indexer image tag to the chart appVersion
+- it: should default the indexer image tag to the chart appVersion when defaultTag is empty
   set:
     sourcegraph:
       image:
         repository: index.docker.io/sourcegraph
     zoektIndexer:
       enabled: true
+      image:
+        defaultTag: ""
   chart:
     appVersion: 1.2.3
   template: zoekt/zoekt-indexer.Deployment.yaml
