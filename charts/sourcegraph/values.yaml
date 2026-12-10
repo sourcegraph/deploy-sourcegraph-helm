@@ -138,7 +138,7 @@ cadvisor:
   image:
     # -- Docker image tag for the `cadvisor` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:cb99124ee10d19985d21bdc1c12d83fa6c6faa140ba25b9768bf7679a12005bd
+    defaultTag: 8.3.0@sha256:6b2210c5f3bb3f097a386b5ea5ef33c69b38a703a28028318902f2de178fb9bb
     # -- Docker image name for the `cadvisor` image
     name: "cadvisor"
   # -- Name used by resources. Does not affect service names or PVCs.
@@ -201,7 +201,7 @@ codeInsightsDB:
   image:
     # -- Docker image tag for the `codeinsights-db` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:da1ec1107c50c6a7cd60c4ee03e97d3be5507b39a93e4487566358600c26bd7e
+    defaultTag: 8.3.0@sha256:35c749a5ff74309566da9af452486d5ccfc379824a923d11661a868fc08eb968
     # -- Docker image name for the `codeinsights-db` image
     name: "postgresql-16-codeinsights"
   # -- Security context for the `codeinsights-db` container,
@@ -279,7 +279,7 @@ codeIntelDB:
   image:
     # -- Docker image tag for the `codeintel-db` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:16f1cef9d269e744e6c3a6079934eef3ad0405a0fc5790e2859550093834bce5
+    defaultTag: 8.3.0@sha256:110ec4685ca15af1b7f4690b9ee041c52fe686accf2566444ad2cd354c998a5a
     # -- Docker image name for the `codeintel-db` image
     name: "postgresql-16"
   # -- Security context for the `codeintel-db` container,
@@ -339,7 +339,7 @@ frontend:
   image:
     # -- Docker image tag for the `frontend` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:dbadaa0ed070c5df352b8c090eec69ed0af69c6c4611a07dcdc06112fc21f535
+    defaultTag: 8.3.0@sha256:88f362bfa0cdadb6819d5619295a31172a4e12a6615aa83eec3688176498313b
     # -- Docker image name for the `frontend` image
     name: "frontend"
   ingress:
@@ -426,7 +426,7 @@ migrator:
   image:
     # -- Docker image tag for the `migrator` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:6c018ac97fafe980dc71f98c6ac9a336c32c49d67d42e0476130472b7545496a
+    defaultTag: 8.3.0@sha256:153c6e735cfff5c3d8c01724725ee303f5e567fdb70bf683ffa4709f0a6b14e7
     # -- Docker image name for the `migrator` image
     name: "migrator"
   # -- Command for the `migrator` init container, as a list, replacing the image's entrypoint.
@@ -463,7 +463,7 @@ gitserver:
   image:
     # -- Docker image tag for the `gitserver` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:36c980410cf816f7ecb086207db96841812b72328684a6fdd6004574ccd190fa
+    defaultTag: 8.3.0@sha256:50bf0ff47a47776883c4461bd3830c0e4f42489417858f39a59af4ca9a26329f
     # -- Docker image name for the `gitserver` image
     name: "gitserver"
   # -- Name of existing Secret that contains SSH credentials to clone repositories.
@@ -543,7 +543,7 @@ grafana:
   image:
     # -- Docker image tag for the `grafana` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:4a67f0e253b179701ac0844e62e34a14dbcf46f0f278c52626ac9423c3126c02
+    defaultTag: 8.3.0@sha256:4ab55a6eaa53a4a3dcbe87a1dd6d3f6cdaad3d2b3f7b582879828fa96c9c7e15
     # -- Docker image name for the `grafana` image
     name: "grafana"
   # -- Security context for the `grafana` container,
@@ -599,7 +599,7 @@ indexedSearch:
   image:
     # -- Docker image tag for the `zoekt-webserver` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:e15e3a4dc3790692d2502bd20c92f0e1126acdbec3370dbe7ea6e9af366ec338
+    defaultTag: 8.3.0@sha256:48beccd75c5c9669c46c0d87022fd3457ff4b33a88eec8da5f67ce8f5bd2d01d
     # -- Docker image name for the `zoekt-webserver` image
     name: "indexed-searcher"
   # -- Security context for the `zoekt-webserver` container,
@@ -673,7 +673,7 @@ indexedSearchIndexer:
   image:
     # -- Docker image tag for the `zoekt-indexserver` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:ef9ea2ee37af28f998dacf4c123ff2074d30fcc9237dbf2e2d8269c45243a655
+    defaultTag: 8.3.0@sha256:4ffead65b211f6bb878450a0d7e4e430464cf32c29216274c88f85b931223a53
     # -- Docker image name for the `zoekt-indexserver` image
     name: "search-indexer"
   # -- Security context for the `zoekt-indexserver` container,
@@ -844,7 +844,7 @@ blobstore:
   image:
     # -- Docker image tag for the `blobstore` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:241f87cf7ed543cf30fd469f6c82c7f4000139f1602c8ec1ba0de24690697012
+    defaultTag: 8.3.0@sha256:7d8b5d558865f0d81c6ad44a911ef3b60ddc036c2ed411f3d840edfc49f15385
     # -- Docker image name for the `blobstore` image
     name: "blobstore"
   # -- Security context for the `blobstore` container,
@@ -888,7 +888,7 @@ openTelemetry:
   image:
     # -- Docker image tag for the `otel-collector` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:43b1275bab951ab21a4a9767aa90de504d16eff12d42888dfe123c4b7159eb90
+    defaultTag: 8.3.0@sha256:37f22f1b4d14e61b251c589052015c36534e32692d009297df69cf3d079394a3
     # -- Docker image name for the `otel-collector` image
     name: "opentelemetry-collector"
   gateway:
@@ -978,7 +978,7 @@ nodeExporter:
   image:
     # -- Docker image tag for the `node-exporter` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:6dce052663e1db05c2093dfb3ba781f68bff2b61eca8b5924625711942194398
+    defaultTag: 8.3.0@sha256:263170add30a408dd2c075ca7d36ae1e1c429092b71e35fd7fc3b8f6746808df
     # -- Docker image name for the `node-exporter` image
     name: "node-exporter"
   # -- Name used by resources. Does not affect service names or PVCs.
@@ -1047,7 +1047,7 @@ pgsql:
   image:
     # -- Docker image tag for the `pgsql` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:16f1cef9d269e744e6c3a6079934eef3ad0405a0fc5790e2859550093834bce5
+    defaultTag: 8.3.0@sha256:110ec4685ca15af1b7f4690b9ee041c52fe686accf2566444ad2cd354c998a5a
     # -- Docker image name for the `pgsql` image
     name: "postgresql-16"
   # -- Security context for the `pgsql` container,
@@ -1094,7 +1094,7 @@ postgresExporter:
   image:
     # -- Docker image tag for the `pgsql-exporter` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:e33127fe70175856a2419f5f92a1779c75b9d0476d20c5a6aab3969711e70358
+    defaultTag: 8.3.0@sha256:471c71b4f188fee6828bd8cc74fd5f4d205dd3bc729a1b40f72b1782b0447168
     # -- Docker image name for the `pgsql-exporter` image
     name: "postgres_exporter"
   # -- Resource requests & limits for the `pgsql-exporter` sidecar container,
@@ -1117,7 +1117,7 @@ syntacticCodeIntel:
   image:
     # -- Docker image tag for the `syntactic-code-intel-worker` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:de78b096687257d2facaa5ce85d6a2f3affcd1e3e7a668db204d0e52092c040c
+    defaultTag: 8.3.0@sha256:e9bb6510acec4184bcb23965a76a2da4a20526a210461a93de14de4431c89610
     # -- Docker image name for the `syntactic-code-intel-worker` image
     name: "syntactic-code-intel-worker"
   # -- Security context for the `syntactic-code-intel-worker` container,
@@ -1178,7 +1178,7 @@ preciseCodeIntel:
   image:
     # -- Docker image tag for the `precise-code-intel-worker` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:c05b23ce15a1eb8e9e9d2679874fd20147c89bdf12be018bc6efb1b8307edf03
+    defaultTag: 8.3.0@sha256:c67a0eb23677e7223f52b3108b2749b3e6bb548f5531284050cf37074d61cded
     # -- Docker image name for the `precise-code-intel-worker` image
     name: "precise-code-intel-worker"
   # -- Security context for the `precise-code-intel-worker` container,
@@ -1236,7 +1236,7 @@ prometheus:
   image:
     # -- Docker image tag for the `prometheus` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:c55c85603a5f86673e0f545f2b2a375d9ebff7d29a3e03c08a4bbd1c4a9f7edb
+    defaultTag: 8.3.0@sha256:6fa585517ae4f756181c44a9155f310f4cca3098c06458db5001908b8b8d839f
     # -- Docker image name for the `prometheus` image
     name: "prometheus"
   # -- Security context for the `prometheus` container,
@@ -1293,7 +1293,7 @@ redisCache:
   image:
     # -- Docker image tag for the `redis-cache` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:9900b06cd1fbbc46233454820896e4254a4d54b620d5f4a593420263a1e8d547
+    defaultTag: 8.3.0@sha256:4677c914624e73466ee6c5bb6517667490d103724a72e92281977824b8c70a4d
     # -- Docker image name for the `redis-cache` image
     name: "redis-cache"
   connection:
@@ -1370,7 +1370,7 @@ redisExporter:
   image:
     # -- Docker image tag for the `redis-exporter` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:8e37dda4f91eadb003c796d7ce7378eda761dd55856bdb09a8fd3b069095aecb
+    defaultTag: 8.3.0@sha256:05e7fb3a095c002b380404b896d31b42bcaaab9c5cd9a31f073cb4f3cc92b683
     # -- Docker image name for the `redis-exporter` image
     name: "redis_exporter"
   # -- Security context for the `redis-exporter` sidecar container,
@@ -1403,7 +1403,7 @@ redisStore:
   image:
     # -- Docker image tag for the `redis-store` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:69d485cf983536befa0fc32e6b815a4d155b6afb3840811338da46b433e881e9
+    defaultTag: 8.3.0@sha256:773be74baefb6c48a14f6469da405aa2561a75df182aea1e6c4a616e7e93aad9
     # -- Docker image name for the `redis-store` image
     name: "redis-store"
   # -- Security context for the `redis-store` container,
@@ -1478,7 +1478,7 @@ searcher:
   image:
     # -- Docker image tag for the `searcher` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:334c46cde6084436690efc5d3bd719bfc0ae841f58757672e4aa864354e8c13b
+    defaultTag: 8.3.0@sha256:4dcf61a72ff9d60174807b2666eb99268e58c9294d52809d35a5dca1b512e44a
     # -- Docker image name for the `searcher` image
     name: "searcher"
   # -- Security context for the `searcher` container,
@@ -1561,7 +1561,7 @@ syntectServer:
   image:
     # -- Docker image tag for the `syntect-server` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:f0728e8c2e1884c2e9381dc954e6c9f2ebaad06e5471e2aea4bf694d3f0b3bb2
+    defaultTag: 8.3.0@sha256:6f5f854360ada3ee128871b4eeadd6bf1f272c0ac1b7a82be5a2a83671bdda75
     # -- Docker image name for the `syntect-server` image
     name: "syntax-highlighter"
   # -- Security context for the `syntect-server` container,
@@ -1612,7 +1612,7 @@ jaeger:
   image:
     # -- Docker image tag for the `jaeger` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:5359719cf8bbe042ff80dae807fe8b1c13812a258b79e88d82ef33d5a03a2b3d
+    defaultTag: 8.3.0@sha256:9c5991861d5bd657bf2d573b2990f1b6e66657cfe0d3095c747ab9f952691026
     # -- Docker image name for the `jaeger` image
     name: "jaeger-all-in-one"
   # -- Name used by resources. Does not affect service names or PVCs.
@@ -1677,7 +1677,7 @@ worker:
   image:
     # -- Docker image tag for the `worker` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:ff667f437b65cfc1dceff7dbe98b766d41c09a6fe67f80a1fb1ac3faa9a34760
+    defaultTag: 8.3.0@sha256:a0e82e803916ce333020ba4894e47519f312d0e74f209cbb46ab4785cf58ef64
     # -- Docker image name for the `worker` image
     name: "worker"
   # -- Security context for the `worker` container,
