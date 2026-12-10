@@ -308,6 +308,51 @@ tests:
       value: redis-store
     template: redis/redis-store.ServiceAccount.yaml
 
+# The Zoekt indexer shares zoektSearcher.labels, like its Deployment, and has its own ServiceAccount.
+- it: should add serviceAccount.labels to each Zoekt ServiceAccount, after sourcegraph.labels and zoektSearcher.labels
+  templates:
+  - zoekt/zoekt-searcher.ServiceAccount.yaml
+  - zoekt/zoekt-indexer.ServiceAccount.yaml
+  set:
+    sourcegraph.labels:
+      example.com/project: sourcegraph
+    zoektSearcher:
+      enabled: true
+      labels:
+        example.com/service: workload
+        example.com/fleet: zoekt
+      serviceAccount:
+        create: true
+        labels:
+          example.com/service: zoekt-searcher
+    zoektIndexer:
+      enabled: true
+      serviceAccount:
+        create: true
+        labels:
+          example.com/service: zoekt-indexer
+  asserts:
+  - equal:
+      path: metadata.labels
+      value:
+        example.com/project: sourcegraph
+        example.com/fleet: zoekt
+        example.com/service: zoekt-searcher
+        category: rbac
+        deploy: sourcegraph
+        app.kubernetes.io/component: zoekt-searcher
+    template: zoekt/zoekt-searcher.ServiceAccount.yaml
+  - equal:
+      path: metadata.labels
+      value:
+        example.com/project: sourcegraph
+        example.com/fleet: zoekt
+        example.com/service: zoekt-indexer
+        category: rbac
+        deploy: sourcegraph
+        app.kubernetes.io/component: zoekt-indexer
+    template: zoekt/zoekt-indexer.ServiceAccount.yaml
+
 - it: should name the jaeger ServiceAccount as the jaeger Deployment refers to it
   templates:
   - jaeger/jaeger.ServiceAccount.yaml
