@@ -717,7 +717,10 @@ zoektIndexer:
     DEPLOY_TYPE:
       value: helm
   image:
-    # -- Docker image name for the `zoekt-indexer` image. The tag defaults to the chart's appVersion.
+    # -- Docker image tag for the `zoekt-indexer` image
+    # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
+    defaultTag: 8.3.0@sha256:cf0766bf7640362ff0ce05ff965fc94d3c57995f0132fa39423bf9f278d5b254
+    # -- Docker image name for the `zoekt-indexer` image
     name: "zoekt-indexer"
     # -- Override the global sourcegraph.image.repository for the `zoekt-indexer` image
     repository: ""
@@ -759,7 +762,10 @@ zoektSearcher:
     DEPLOY_TYPE:
       value: helm
   image:
-    # -- Docker image name for the `zoekt-searcher` image. The tag defaults to the chart's appVersion.
+    # -- Docker image tag for the `zoekt-searcher` image
+    # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
+    defaultTag: 8.3.0@sha256:57df1b8892df8d93185f8bea70b4a81d678c7d1904a61b3340739347bfbdf007
+    # -- Docker image name for the `zoekt-searcher` image
     name: "zoekt-searcher"
     # -- Override the global sourcegraph.image.repository for the `zoekt-searcher` image
     repository: ""
