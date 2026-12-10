@@ -43,7 +43,7 @@ executor:
   image:
     # -- Docker image tag for the `executor-kubernetes` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:5f4f027d5f400f854df6cfc1e5ba192e649636c0f8ebe339f7213ace4c689a1e
+    defaultTag: 8.3.0@sha256:7ed11686555d2d74fe609631e671e9bae10500d15ca93a52d0228af1729286f6
     name: "executor-kubernetes"
   resources:
     limits:
