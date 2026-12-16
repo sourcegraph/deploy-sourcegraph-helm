@@ -413,6 +413,32 @@ tests:
       count: 0
     template: zoekt/zoekt-searcher.ServiceAccount.yaml
 
+- it: should give the indexer and the searchers their own pod annotations
+  set:
+    zoektIndexer:
+      enabled: true
+      podAnnotations:
+        cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+    zoektSearcher:
+      enabled: true
+      podAnnotations:
+        example.com/searcher: "true"
+  asserts:
+  - equal:
+      path: spec.template.metadata.annotations["cluster-autoscaler.kubernetes.io/safe-to-evict"]
+      value: "false"
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - notExists:
+      path: spec.template.metadata.annotations["example.com/searcher"]
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - equal:
+      path: spec.template.metadata.annotations["example.com/searcher"]
+      value: "true"
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - notExists:
+      path: spec.template.metadata.annotations["cluster-autoscaler.kubernetes.io/safe-to-evict"]
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+
 - it: should default the indexer image tag to the chart appVersion when defaultTag is empty
   set:
     sourcegraph:

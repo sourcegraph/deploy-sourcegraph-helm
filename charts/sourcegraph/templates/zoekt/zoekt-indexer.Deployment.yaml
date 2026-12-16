@@ -32,8 +32,8 @@ spec:
       {{- if .Values.sourcegraph.podAnnotations }}
       {{- toYaml .Values.sourcegraph.podAnnotations | nindent 8 }}
       {{- end }}
-      {{- if .Values.zoektSearcher.podAnnotations }}
-      {{- toYaml .Values.zoektSearcher.podAnnotations | nindent 8 }}
+      {{- if .Values.zoektIndexer.podAnnotations }}
+      {{- toYaml .Values.zoektIndexer.podAnnotations | nindent 8 }}
       {{- end }}
       labels:
       {{- include "sourcegraph.selectorLabels" (list . .Values.zoektSearcher) | nindent 8 }}
