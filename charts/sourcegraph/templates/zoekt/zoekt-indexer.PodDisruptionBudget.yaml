@@ -2,7 +2,7 @@
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  {{- with include "sourcegraph.objectLabels" (list . .Values.zoektSearcher) }}
+  {{- with include "sourcegraph.objectLabels" (list . .Values.zoektIndexer) }}
   labels:
     {{- . | nindent 4 }}
   {{- end }}

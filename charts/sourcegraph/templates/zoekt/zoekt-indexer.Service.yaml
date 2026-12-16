@@ -8,7 +8,7 @@ metadata:
     prometheus.io/port: "6060"
     sourcegraph.prometheus/scrape: "true"
   labels:
-    {{- with include "sourcegraph.serviceLabels" (list . (dict)) }}
+    {{- with include "sourcegraph.serviceLabels" (list . $indexer) }}
     {{- . | nindent 4 }}
     {{- end }}
     app: {{ $indexer.name }}

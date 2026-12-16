@@ -413,14 +413,30 @@ tests:
       count: 0
     template: zoekt/zoekt-searcher.ServiceAccount.yaml
 
-- it: should give the indexer and the searchers their own pod annotations
+- it: should give the indexer and the searchers their own annotations and labels
   set:
     zoektIndexer:
       enabled: true
+      podDisruptionBudget:
+        maxUnavailable: 1
+      serviceAccount:
+        create: true
+      labels:
+        team: indexer
+      podLabels:
+        pod-team: indexer
+      serviceLabels:
+        svc-team: indexer
       podAnnotations:
         cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
     zoektSearcher:
       enabled: true
+      labels:
+        team: searcher
+      podLabels:
+        pod-team: searcher
+      serviceLabels:
+        svc-team: searcher
       podAnnotations:
         example.com/searcher: "true"
   asserts:
@@ -432,11 +448,35 @@ tests:
       path: spec.template.metadata.annotations["example.com/searcher"]
     template: zoekt/zoekt-indexer.Deployment.yaml
   - equal:
+      path: metadata.labels.team
+      value: indexer
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - equal:
+      path: spec.template.metadata.labels["pod-team"]
+      value: indexer
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - equal:
+      path: metadata.labels.team
+      value: indexer
+    template: zoekt/zoekt-indexer.PodDisruptionBudget.yaml
+  - equal:
+      path: metadata.labels.team
+      value: indexer
+    template: zoekt/zoekt-indexer.ServiceAccount.yaml
+  - equal:
+      path: metadata.labels["svc-team"]
+      value: indexer
+    template: zoekt/zoekt-indexer.Service.yaml
+  - equal:
       path: spec.template.metadata.annotations["example.com/searcher"]
       value: "true"
     template: zoekt/zoekt-searcher.StatefulSet.yaml
   - notExists:
       path: spec.template.metadata.annotations["cluster-autoscaler.kubernetes.io/safe-to-evict"]
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+  - equal:
+      path: spec.template.metadata.labels["pod-team"]
+      value: searcher
     template: zoekt/zoekt-searcher.StatefulSet.yaml
 
 - it: should default the indexer image tag to the chart appVersion when defaultTag is empty

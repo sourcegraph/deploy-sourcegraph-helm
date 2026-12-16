@@ -9,7 +9,7 @@ metadata:
     deploy: sourcegraph
     app.kubernetes.io/component: zoekt-indexer
     {{- include "sourcegraph.helmLabels" . | nindent 4 }}
-    {{- with include "sourcegraph.objectLabels" (list . .Values.zoektSearcher) }}
+    {{- with include "sourcegraph.objectLabels" (list . .Values.zoektIndexer) }}
     {{- . | nindent 4 }}
     {{- end }}
   name: {{ $indexer.name }}
@@ -37,7 +37,7 @@ spec:
       {{- end }}
       labels:
       {{- include "sourcegraph.selectorLabels" (list . .Values.zoektSearcher) | nindent 8 }}
-      {{- with include "sourcegraph.podLabels" (list . (dict "extraSelectorLabels" .Values.zoektSearcher.extraSelectorLabels)) }}
+      {{- with include "sourcegraph.podLabels" (list . (dict "podLabels" .Values.zoektIndexer.podLabels "extraSelectorLabels" .Values.zoektSearcher.extraSelectorLabels)) }}
       {{- . | nindent 8 }}
       {{- end }}
         app: zoekt-indexer
