@@ -8,7 +8,7 @@ metadata:
     prometheus.io/port: "6060"
     sourcegraph.prometheus/scrape: "true"
   labels:
-    {{- with include "sourcegraph.serviceLabels" (list . (dict)) }}
+    {{- with include "sourcegraph.serviceLabels" (list . $indexer) }}
     {{- . | nindent 4 }}
     {{- end }}
     app: {{ $indexer.name }}
@@ -22,6 +22,6 @@ spec:
     port: 6060
     targetPort: http-debug
   selector:
-    {{- include "sourcegraph.selectorLabels" (list . .Values.zoektSearcher) | nindent 4 }}
+    {{- include "sourcegraph.selectorLabels" (list . .Values.zoektIndexer) | nindent 4 }}
     app: zoekt-indexer
 {{- end }}

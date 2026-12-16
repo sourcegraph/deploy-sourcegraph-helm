@@ -9,7 +9,7 @@ metadata:
     deploy: sourcegraph
     app.kubernetes.io/component: zoekt-indexer
     {{- include "sourcegraph.helmLabels" . | nindent 4 }}
-    {{- with include "sourcegraph.objectLabels" (list . .Values.zoektSearcher) }}
+    {{- with include "sourcegraph.objectLabels" (list . .Values.zoektIndexer) }}
     {{- . | nindent 4 }}
     {{- end }}
   name: {{ $indexer.name }}
@@ -18,7 +18,7 @@ spec:
   revisionHistoryLimit: {{ .Values.sourcegraph.revisionHistoryLimit }}
   selector:
     matchLabels:
-      {{- include "sourcegraph.selectorLabels" (list . .Values.zoektSearcher) | nindent 6 }}
+      {{- include "sourcegraph.selectorLabels" (list . .Values.zoektIndexer) | nindent 6 }}
       app: zoekt-indexer
   strategy:
     rollingUpdate:
@@ -32,12 +32,12 @@ spec:
       {{- if .Values.sourcegraph.podAnnotations }}
       {{- toYaml .Values.sourcegraph.podAnnotations | nindent 8 }}
       {{- end }}
-      {{- if .Values.zoektSearcher.podAnnotations }}
-      {{- toYaml .Values.zoektSearcher.podAnnotations | nindent 8 }}
+      {{- if .Values.zoektIndexer.podAnnotations }}
+      {{- toYaml .Values.zoektIndexer.podAnnotations | nindent 8 }}
       {{- end }}
       labels:
-      {{- include "sourcegraph.selectorLabels" (list . .Values.zoektSearcher) | nindent 8 }}
-      {{- with include "sourcegraph.podLabels" (list . (dict "extraSelectorLabels" .Values.zoektSearcher.extraSelectorLabels)) }}
+      {{- include "sourcegraph.selectorLabels" (list . .Values.zoektIndexer) | nindent 8 }}
+      {{- with include "sourcegraph.podLabels" (list . (dict "podLabels" .Values.zoektIndexer.podLabels "extraSelectorLabels" .Values.zoektIndexer.extraSelectorLabels)) }}
       {{- . | nindent 8 }}
       {{- end }}
         app: zoekt-indexer

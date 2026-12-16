@@ -2,7 +2,7 @@
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  {{- with include "sourcegraph.objectLabels" (list . .Values.zoektSearcher) }}
+  {{- with include "sourcegraph.objectLabels" (list . .Values.zoektIndexer) }}
   labels:
     {{- . | nindent 4 }}
   {{- end }}
@@ -11,6 +11,6 @@ spec:
   {{- toYaml .Values.zoektIndexer.podDisruptionBudget | nindent 2 }}
   selector:
     matchLabels:
-      {{- include "sourcegraph.selectorLabels" (list . .Values.zoektSearcher) | nindent 6 }}
+      {{- include "sourcegraph.selectorLabels" (list . .Values.zoektIndexer) | nindent 6 }}
       app: zoekt-indexer
 {{- end }}
