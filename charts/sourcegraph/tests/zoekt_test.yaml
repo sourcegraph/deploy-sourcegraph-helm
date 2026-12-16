@@ -479,6 +479,40 @@ tests:
       value: searcher
     template: zoekt/zoekt-searcher.StatefulSet.yaml
 
+- it: should give the indexer and the searchers their own extra selector labels
+  set:
+    zoektIndexer:
+      enabled: true
+      podDisruptionBudget:
+        maxUnavailable: 1
+      extraSelectorLabels:
+        adopt: indexer
+    zoektSearcher:
+      enabled: true
+      extraSelectorLabels:
+        adopt: searcher
+  asserts:
+  - equal:
+      path: spec.selector.matchLabels.adopt
+      value: indexer
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - equal:
+      path: spec.template.metadata.labels.adopt
+      value: indexer
+    template: zoekt/zoekt-indexer.Deployment.yaml
+  - equal:
+      path: spec.selector.matchLabels.adopt
+      value: indexer
+    template: zoekt/zoekt-indexer.PodDisruptionBudget.yaml
+  - equal:
+      path: spec.selector.adopt
+      value: indexer
+    template: zoekt/zoekt-indexer.Service.yaml
+  - equal:
+      path: spec.selector.matchLabels.adopt
+      value: searcher
+    template: zoekt/zoekt-searcher.StatefulSet.yaml
+
 - it: should default the indexer image tag to the chart appVersion when defaultTag is empty
   set:
     sourcegraph:

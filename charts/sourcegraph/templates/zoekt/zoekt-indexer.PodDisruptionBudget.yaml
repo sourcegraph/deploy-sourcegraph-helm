@@ -11,6 +11,6 @@ spec:
   {{- toYaml .Values.zoektIndexer.podDisruptionBudget | nindent 2 }}
   selector:
     matchLabels:
-      {{- include "sourcegraph.selectorLabels" (list . .Values.zoektSearcher) | nindent 6 }}
+      {{- include "sourcegraph.selectorLabels" (list . .Values.zoektIndexer) | nindent 6 }}
       app: zoekt-indexer
 {{- end }}

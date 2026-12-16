@@ -18,7 +18,7 @@ spec:
   revisionHistoryLimit: {{ .Values.sourcegraph.revisionHistoryLimit }}
   selector:
     matchLabels:
-      {{- include "sourcegraph.selectorLabels" (list . .Values.zoektSearcher) | nindent 6 }}
+      {{- include "sourcegraph.selectorLabels" (list . .Values.zoektIndexer) | nindent 6 }}
       app: zoekt-indexer
   strategy:
     rollingUpdate:
@@ -36,8 +36,8 @@ spec:
       {{- toYaml .Values.zoektIndexer.podAnnotations | nindent 8 }}
       {{- end }}
       labels:
-      {{- include "sourcegraph.selectorLabels" (list . .Values.zoektSearcher) | nindent 8 }}
-      {{- with include "sourcegraph.podLabels" (list . (dict "podLabels" .Values.zoektIndexer.podLabels "extraSelectorLabels" .Values.zoektSearcher.extraSelectorLabels)) }}
+      {{- include "sourcegraph.selectorLabels" (list . .Values.zoektIndexer) | nindent 8 }}
+      {{- with include "sourcegraph.podLabels" (list . (dict "podLabels" .Values.zoektIndexer.podLabels "extraSelectorLabels" .Values.zoektIndexer.extraSelectorLabels)) }}
       {{- . | nindent 8 }}
       {{- end }}
         app: zoekt-indexer
