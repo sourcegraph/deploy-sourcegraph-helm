@@ -58,6 +58,8 @@ spec:
         ports:
         - name: http
           containerPort: 9000
+        - name: http-debug
+          containerPort: 6060
         livenessProbe:
           httpGet:
             path: /
