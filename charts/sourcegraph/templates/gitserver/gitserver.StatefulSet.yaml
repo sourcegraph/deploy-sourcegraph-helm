@@ -1,8 +1,15 @@
+{{- include "sourcegraph.continuityManager.validate" . -}}
+{{- if not .Values.continuityManager.adopt.gitserver -}}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   annotations:
     description: Stores clones of repositories to perform Git operations.
+    {{- if .Values.continuityManager.enabled }}
+    # When adopt stops rendering this StatefulSet, Helm must not delete it, which would delete its pods too.
+    # The manager deletes it without deleting the pods.
+    helm.sh/resource-policy: keep
+    {{- end }}
   labels:
     {{- include "sourcegraph.helmLabels" . | nindent 4 }}
     {{- with include "sourcegraph.objectLabels" (list . .Values.gitserver) }}
@@ -160,3 +167,4 @@ spec:
           # If you change this, also change indexed-search's disk size.
           storage: {{ .Values.gitserver.storageSize }}
       storageClassName: {{ .Values.storageClass.name }}
+{{- end }}

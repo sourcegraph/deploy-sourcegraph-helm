@@ -151,6 +151,39 @@ The chart does not configure the Zoekt indexer itself. It stays off until
 `SRC_ZOEKT_SEARCHER_ROUTING` and `SRC_ZOEKT_WARM_REPLICAS`, identically in the
 `env` of `frontend`, `worker`, `searcher`, `zoektSearcher`, and `zoektIndexer`.
 
+## Continuity manager
+
+Experimental: requires Sourcegraph images that include the continuity manager.
+
+The continuity manager keeps `gitserver` and `zoekt-searcher` serving through
+node loss, upgrades, and disk or machine changes. It manages each fleet's pods
+and disks one member at a time, and publishes the members clients should use in
+a `<service>-members` ConfigMap. `continuityManager.enabled` renders it as its
+own Deployment, running the `worker` image, with its own ServiceAccount, Role
+and ClusterRole. Its spec is `continuityManager.spec`, rendered into the
+`continuity-manager` ConfigMap.
+
+Roll it out in steps:
+
+1. `continuityManager.enabled: true` with `continuityManager.membersDiscovery:
+   false`. The manager observes and publishes members; nothing else changes.
+2. `continuityManager.membersDiscovery: true` (the default). The frontend
+   finds members from the manager's lists (`kind=members`) instead of the
+   StatefulSets. No pod restarts.
+3. `continuityManager.adopt.<fleet>: true` and `adopt: true` on the fleet in
+   `continuityManager.spec`. The chart stops rendering that StatefulSet, and the
+   manager deletes it without deleting its pods, then runs them itself. While
+   the manager is enabled, both StatefulSets carry `helm.sh/resource-policy:
+   keep`, so Helm never deletes their pods. To roll back, set `adopt` to false
+   again: the chart renders the StatefulSet, which takes back the same pods.
+
+The chart sets nothing tied to a cloud. Create the infrastructure a fleet needs
+and name it in the fleet's spec: nodes (`nodeSelector`, e.g. a GKE ComputeClass
+or a Karpenter NodePool), the disk's StorageClass and VolumeAttributesClass, a
+VolumeSnapshotClass, and the zones in `placement`. `policy.cloud: gcp`, with a
+GCP service account in `continuityManager.serviceAccount.annotations`, lets the
+manager stop an unreachable node before moving its disk.
+
 ## Configuration Options
 
 Reference the below chart for all available configuration parameters.

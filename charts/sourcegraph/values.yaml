@@ -1736,6 +1736,100 @@ worker:
     # -- Name of the ServiceAccount to be created or an existing ServiceAccount
     name: ""
 
+continuityManager:
+  # -- Run the continuity manager, which keeps `gitserver` and `zoekt-searcher` serving through node loss, upgrades
+  # and disk or machine changes by managing their pods and disks one member at a time.
+  # Experimental: requires Sourcegraph images that include it. See [Continuity manager](#continuity-manager).
+  enabled: false
+  # -- Point the frontend at the manager's member lists (`kind=members`) instead of the StatefulSets.
+  # Required while any fleet in `adopt` is true.
+  membersDiscovery: true
+  adopt:
+    # -- Hand the `gitserver` pods and disks to the manager and stop rendering the `gitserver` StatefulSet.
+    # Set `spec.fleets[].adopt` for the fleet to true as well.
+    gitserver: false
+    # -- Hand the `zoekt-searcher` pods and disks to the manager and stop rendering the `zoekt-searcher` StatefulSet.
+    # Set `spec.fleets[].adopt` for the fleet to true as well.
+    zoektSearcher: false
+  # -- The manager's spec, rendered into the `continuity-manager` ConfigMap. It contains nothing tied to a cloud:
+  # set zones (`placement`), node selectors, storage, VolumeAttributesClass and snapshot classes, and
+  # `policy.cloud` for the infrastructure you created.
+  spec:
+    budget:
+      maxConcurrentRebuilds: 1
+    policy:
+      destructive: approve
+    fleets:
+    - service: gitserver
+      claimName: repos
+      adopt: false
+      members: 2
+      warmSignal: gitserver
+      replication:
+        replicas: 2
+        activationTolerance: 1
+    - service: zoekt-searcher
+      claimName: data
+      adopt: false
+      members: 2
+      warmSignal: zoekt
+      replication:
+        replicas: 2
+        activationTolerance: 1
+  # -- Environment variables for the `continuity-manager` container
+  env:
+    DEPLOY_TYPE:
+      value: helm
+  image:
+    # -- Override the global sourcegraph.image.repository for the `continuity-manager` image
+    repository: ""
+    # -- Override the tag of the `continuity-manager` image. Defaults to the `worker` image, which runs the manager.
+    tag: ""
+  # -- Name used by resources. Does not affect service names or PVCs.
+  name: "continuity-manager"
+  # -- Number of `continuity-manager` pods. One leads through a Lease; the others take over if it fails.
+  replicaCount: 2
+  # -- Pod disruption budget for `continuity-manager`
+  podDisruptionBudget:
+    maxUnavailable: 1
+  # -- Affinity for the `continuity-manager` pods. By default they prefer nodes without another manager.
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          topologyKey: kubernetes.io/hostname
+          labelSelector:
+            matchLabels:
+              app: continuity-manager
+  # -- Security context for the `continuity-manager` container,
+  # learn more from the [Kubernetes documentation](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-container)
+  containerSecurityContext:
+    allowPrivilegeEscalation: false
+    runAsUser: 100
+    runAsGroup: 101
+    readOnlyRootFilesystem: true
+  # -- Security context for the `continuity-manager` pod,
+  # learn more from the [Kubernetes documentation](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-pod)
+  podSecurityContext: {}
+  # -- Resource requests & limits for the `continuity-manager` container,
+  # learn more from the [Kubernetes documentation](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/)
+  resources:
+    limits:
+      cpu: "1"
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+  serviceAccount:
+    # -- Enable creation of ServiceAccount for `continuity-manager`. The manager needs its own, bound to its Role
+    # and ClusterRole.
+    create: true
+    # -- Name of the ServiceAccount to be created or an existing ServiceAccount
+    name: ""
+    # -- Annotations for the ServiceAccount, e.g. a cloud identity used to fence unreachable nodes
+    annotations: {}
+
 # -- Additional resources to include in the rendered manifest. Templates are supported.
 extraResources: []
 

@@ -1,0 +1,66 @@
+{{- if .Values.continuityManager.enabled -}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  labels:
+    {{- with include "sourcegraph.objectLabels" (list . .Values.continuityManager) }}
+    {{- . | nindent 4 }}
+    {{- end }}
+    category: rbac
+    deploy: sourcegraph
+    app.kubernetes.io/component: continuity-manager
+  name: {{ .Values.continuityManager.name }}
+rules:
+# Members: their pods and disks, and readiness gates on the pods.
+- apiGroups: [""]
+  resources: [pods, persistentvolumeclaims]
+  verbs: [get, list, watch, create, delete, patch]
+- apiGroups: [""]
+  resources: [pods/status]
+  verbs: [patch]
+# Warm signals, read from each member's debug endpoint.
+- apiGroups: [""]
+  resources: [pods/proxy]
+  verbs: [get]
+- apiGroups: [""]
+  resources: [services]
+  verbs: [get, patch]
+# The spec, and the <service>-members ConfigMaps clients discover members from.
+- apiGroups: [""]
+  resources: [configmaps]
+  verbs: [get, list, watch, create, patch, update]
+# Adoption reads the StatefulSet and deletes it without deleting its pods.
+- apiGroups: [apps]
+  resources: [statefulsets]
+  verbs: [get, list, delete]
+- apiGroups: [policy]
+  resources: [poddisruptionbudgets]
+  verbs: [get, create, patch]
+# Leader election between the manager's replicas.
+- apiGroups: [coordination.k8s.io]
+  resources: [leases]
+  verbs: [get, create, update]
+- apiGroups: [snapshot.storage.k8s.io]
+  resources: [volumesnapshots]
+  verbs: [get, list, create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  labels:
+    {{- with include "sourcegraph.objectLabels" (list . .Values.continuityManager) }}
+    {{- . | nindent 4 }}
+    {{- end }}
+    category: rbac
+    deploy: sourcegraph
+    app.kubernetes.io/component: continuity-manager
+  name: {{ .Values.continuityManager.name }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ .Values.continuityManager.name }}
+subjects:
+- kind: ServiceAccount
+  name: {{ include "sourcegraph.serviceAccountName" (list . "continuityManager") }}
+  namespace: {{ .Release.Namespace }}
+{{- end }}
