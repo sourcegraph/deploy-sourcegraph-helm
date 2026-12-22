@@ -1,9 +1,14 @@
-{{- if .Values.zoektSearcher.enabled -}}
+{{- if and .Values.zoektSearcher.enabled (not .Values.continuityManager.adopt.zoektSearcher) -}}
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
   annotations:
     description: Serves the Zoekt indexer and searchers generations that the indexers publish through object storage.
+    {{- if .Values.continuityManager.enabled }}
+    # When adopt stops rendering this StatefulSet, Helm must not delete it, which would delete its pods too.
+    # The manager deletes it without deleting the pods.
+    helm.sh/resource-policy: keep
+    {{- end }}
   labels:
     deploy: sourcegraph
     app.kubernetes.io/component: zoekt-searcher

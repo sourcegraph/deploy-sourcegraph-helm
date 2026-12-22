@@ -1,13 +1,18 @@
+{{- $blocklist := .Values.worker.blocklist | default list }}
+{{- if .Values.continuityManager.enabled }}
+{{- /* The continuity manager runs in its own Deployment; no other worker may run it. */}}
+{{- $blocklist = append $blocklist "continuity-manager" }}
+{{- end }}
 {{- $globalBlocklist := "" }}
-{{- if .Values.worker.blocklist }}
-{{- $globalBlocklist = join "," (.Values.worker.blocklist | uniq | sortAlpha) }}
+{{- if $blocklist }}
+{{- $globalBlocklist = join "," ($blocklist | uniq | sortAlpha) }}
 {{- end }}
 
 {{- if not .Values.worker.replicas }}
   {{- include "sourcegraph.worker" (list . "" "" $globalBlocklist .Values.worker.resources .Values.worker.replicaCount ) | nindent 0 }}
 {{- else }}
   {{- $dedicatedJobs := list }}
-  {{- $dedicatedJobs = $dedicatedJobs | concat .Values.worker.blocklist }}
+  {{- $dedicatedJobs = $dedicatedJobs | concat $blocklist }}
   {{- range .Values.worker.replicas }}
     {{- $dedicatedJobs = $dedicatedJobs | concat .jobs }}
   {{- end }}

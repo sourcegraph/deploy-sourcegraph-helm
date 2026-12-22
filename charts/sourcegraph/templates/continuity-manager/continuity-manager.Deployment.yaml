@@ -1,0 +1,102 @@
+{{- if .Values.continuityManager.enabled -}}
+{{- $cm := .Values.continuityManager -}}
+{{- $image := include "sourcegraph.image" (list . "worker") -}}
+{{- if or $cm.image.repository $cm.image.tag -}}
+{{- $repository := default (default .Values.sourcegraph.image.repository .Values.worker.image.repository) $cm.image.repository -}}
+{{- $tag := default (default .Values.worker.image.defaultTag .Values.worker.image.tag) $cm.image.tag -}}
+{{- $image = printf "%s/%s:%s" $repository .Values.worker.image.name $tag -}}
+{{- end -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    description: Manages the gitserver and zoekt-searcher pods and disks one member at a time.
+  labels:
+    {{- include "sourcegraph.helmLabels" . | nindent 4 }}
+    {{- with include "sourcegraph.objectLabels" (list . $cm) }}
+    {{- . | nindent 4 }}
+    {{- end }}
+    deploy: sourcegraph
+    app.kubernetes.io/component: continuity-manager
+  name: {{ $cm.name }}
+spec:
+  replicas: {{ $cm.replicaCount }}
+  revisionHistoryLimit: {{ .Values.sourcegraph.revisionHistoryLimit }}
+  selector:
+    matchLabels:
+      {{- include "sourcegraph.selectorLabels" (list . $cm) | nindent 6 }}
+      app: continuity-manager
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/default-container: continuity-manager
+        checksum/spec: {{ toYaml $cm.spec | sha256sum }}
+      {{- if .Values.sourcegraph.podAnnotations }}
+      {{- toYaml .Values.sourcegraph.podAnnotations | nindent 8 }}
+      {{- end }}
+      {{- if $cm.podAnnotations }}
+      {{- toYaml $cm.podAnnotations | nindent 8 }}
+      {{- end }}
+      labels:
+      {{- include "sourcegraph.selectorLabels" (list . $cm) | nindent 8 }}
+      {{- with include "sourcegraph.podLabels" (list . $cm) }}
+      {{- . | nindent 8 }}
+      {{- end }}
+        deploy: sourcegraph
+        app: continuity-manager
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+      - name: continuity-manager
+        image: {{ $image }}
+        imagePullPolicy: {{ .Values.sourcegraph.image.pullPolicy }}
+        env:
+        # The manager runs in the worker binary as its only job, without Postgres or Redis.
+        - name: WORKER_JOB_ALLOWLIST
+          value: continuity-manager
+        - name: SRC_CONTINUITY_MANAGER_ENABLED
+          value: "true"
+        {{- range $name, $item := $cm.env }}
+        - name: {{ $name }}
+          {{- $item | toYaml | nindent 10 }}
+        {{- end }}
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        terminationMessagePolicy: FallbackToLogsOnError
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+            scheme: HTTP
+          periodSeconds: 5
+          timeoutSeconds: 5
+        ports:
+        - name: http
+          containerPort: 3189
+        - name: http-debug
+          containerPort: 6060
+        {{- if not .Values.sourcegraph.localDevMode }}
+        resources:
+          {{- toYaml $cm.resources | nindent 10 }}
+        {{- end }}
+        securityContext:
+          {{- toYaml $cm.containerSecurityContext | nindent 10 }}
+      securityContext:
+        {{- toYaml $cm.podSecurityContext | nindent 8 }}
+      {{- include "sourcegraph.nodeSelector" (list . "continuityManager") | trim | nindent 6 }}
+      {{- include "sourcegraph.affinity" (list . "continuityManager") | trim | nindent 6 }}
+      {{- with include "sourcegraph.priorityClassName" (list . "continuityManager") | trim }}{{ . | nindent 6 }}{{- end }}
+      {{- include "sourcegraph.tolerations" (list . "continuityManager") | trim | nindent 6 }}
+      {{- with .Values.sourcegraph.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- include "sourcegraph.renderServiceAccountName" (list . "continuityManager") | trim | nindent 6 }}
+{{- end }}

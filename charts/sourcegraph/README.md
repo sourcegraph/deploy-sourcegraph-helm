@@ -151,6 +151,39 @@ The chart does not configure the Zoekt indexer itself. It stays off until
 `SRC_ZOEKT_SEARCHER_ROUTING` and `SRC_ZOEKT_WARM_REPLICAS`, identically in the
 `env` of `frontend`, `worker`, `searcher`, `zoektSearcher`, and `zoektIndexer`.
 
+## Continuity manager
+
+Experimental: requires Sourcegraph images that include the continuity manager.
+
+The continuity manager keeps `gitserver` and `zoekt-searcher` serving through
+node loss, upgrades, and disk or machine changes. It manages each fleet's pods
+and disks one member at a time, and publishes the members clients should use in
+a `<service>-members` ConfigMap. `continuityManager.enabled` renders it as its
+own Deployment, running the `worker` image, with its own ServiceAccount, Role
+and ClusterRole. Its spec is `continuityManager.spec`, rendered into the
+`continuity-manager` ConfigMap.
+
+Roll it out in steps:
+
+1. `continuityManager.enabled: true` with `continuityManager.membersDiscovery:
+   false`. The manager observes and publishes members; nothing else changes.
+2. `continuityManager.membersDiscovery: true` (the default). The frontend
+   finds members from the manager's lists (`kind=members`) instead of the
+   StatefulSets. No pod restarts.
+3. `continuityManager.adopt.<fleet>: true` and `adopt: true` on the fleet in
+   `continuityManager.spec`. The chart stops rendering that StatefulSet, and the
+   manager deletes it without deleting its pods, then runs them itself. While
+   the manager is enabled, both StatefulSets carry `helm.sh/resource-policy:
+   keep`, so Helm never deletes their pods. To roll back, set `adopt` to false
+   again: the chart renders the StatefulSet, which takes back the same pods.
+
+The chart sets nothing tied to a cloud. Create the infrastructure a fleet needs
+and name it in the fleet's spec: nodes (`nodeSelector`, e.g. a GKE ComputeClass
+or a Karpenter NodePool), the disk's StorageClass and VolumeAttributesClass, a
+VolumeSnapshotClass, and the zones in `placement`. `policy.cloud: gcp`, with a
+GCP service account in `continuityManager.serviceAccount.annotations`, lets the
+manager stop an unreachable node before moving its disk.
+
 ## Configuration Options
 
 Reference the below chart for all available configuration parameters.
@@ -247,6 +280,24 @@ In addition to the documented values, all services also support the following va
 | codeIntelDB.storageAnnotations | object | `{}` | Optional annotations to add to the `codeintel-db` PVC |
 | codeIntelDB.storageSize | string | `"200Gi"` | PVC Storage Request for `codeintel-db` data volume |
 | codeIntelDB.storageSubPath | string | `""` | Optional subPath for the `codeintel-db` primary data volume mount |
+| continuityManager.adopt.gitserver | bool | `false` | Hand the `gitserver` pods and disks to the manager and stop rendering the `gitserver` StatefulSet. Set `spec.fleets[].adopt` for the fleet to true as well. |
+| continuityManager.adopt.zoektSearcher | bool | `false` | Hand the `zoekt-searcher` pods and disks to the manager and stop rendering the `zoekt-searcher` StatefulSet. Set `spec.fleets[].adopt` for the fleet to true as well. |
+| continuityManager.affinity | object | `{"podAntiAffinity":{"preferredDuringSchedulingIgnoredDuringExecution":[{"podAffinityTerm":{"labelSelector":{"matchLabels":{"app":"continuity-manager"}},"topologyKey":"kubernetes.io/hostname"},"weight":100}]}}` | Affinity for the `continuity-manager` pods. By default they prefer nodes without another manager. |
+| continuityManager.containerSecurityContext | object | `{"allowPrivilegeEscalation":false,"readOnlyRootFilesystem":true,"runAsGroup":101,"runAsUser":100}` | Security context for the `continuity-manager` container, learn more from the [Kubernetes documentation](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-container) |
+| continuityManager.enabled | bool | `false` | Run the continuity manager, which keeps `gitserver` and `zoekt-searcher` serving through node loss, upgrades and disk or machine changes by managing their pods and disks one member at a time. Experimental: requires Sourcegraph images that include it. See [Continuity manager](#continuity-manager). |
+| continuityManager.env | object | `{"DEPLOY_TYPE":{"value":"helm"}}` | Environment variables for the `continuity-manager` container |
+| continuityManager.image.repository | string | `""` | Override the global sourcegraph.image.repository for the `continuity-manager` image |
+| continuityManager.image.tag | string | `""` | Override the tag of the `continuity-manager` image. Defaults to the `worker` image, which runs the manager. |
+| continuityManager.membersDiscovery | bool | `true` | Point the frontend at the manager's member lists (`kind=members`) instead of the StatefulSets. Required while any fleet in `adopt` is true. |
+| continuityManager.name | string | `"continuity-manager"` | Name used by resources. Does not affect service names or PVCs. |
+| continuityManager.podDisruptionBudget | object | `{"maxUnavailable":1}` | Pod disruption budget for `continuity-manager` |
+| continuityManager.podSecurityContext | object | `{}` | Security context for the `continuity-manager` pod, learn more from the [Kubernetes documentation](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-pod) |
+| continuityManager.replicaCount | int | `2` | Number of `continuity-manager` pods. One leads through a Lease; the others take over if it fails. |
+| continuityManager.resources | object | `{"limits":{"cpu":"1","memory":"512Mi"},"requests":{"cpu":"100m","memory":"128Mi"}}` | Resource requests & limits for the `continuity-manager` container, learn more from the [Kubernetes documentation](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/) |
+| continuityManager.serviceAccount.annotations | object | `{}` | Annotations for the ServiceAccount, e.g. a cloud identity used to fence unreachable nodes |
+| continuityManager.serviceAccount.create | bool | `true` | Enable creation of ServiceAccount for `continuity-manager`. The manager needs its own, bound to its Role and ClusterRole. |
+| continuityManager.serviceAccount.name | string | `""` | Name of the ServiceAccount to be created or an existing ServiceAccount |
+| continuityManager.spec | object | `{"budget":{"maxConcurrentRebuilds":1},"fleets":[{"adopt":false,"claimName":"repos","members":2,"replication":{"activationTolerance":1,"replicas":2},"service":"gitserver","warmSignal":"gitserver"},{"adopt":false,"claimName":"data","members":2,"replication":{"activationTolerance":1,"replicas":2},"service":"zoekt-searcher","warmSignal":"zoekt"}],"policy":{"destructive":"approve"}}` | The manager's spec, rendered into the `continuity-manager` ConfigMap. It contains nothing tied to a cloud: set zones (`placement`), node selectors, storage, VolumeAttributesClass and snapshot classes, and `policy.cloud` for the infrastructure you created. |
 | extraResources | list | `[]` | Additional resources to include in the rendered manifest. Templates are supported. |
 | frontend.command | list | `[]` | Command for the `frontend` container, as a list, replacing the image's entrypoint, e.g. a shell wrapper that exports credentials read from mounted files before starting `frontend`. `frontend.args` (default `["serve"]`) is still passed as the arguments. |
 | frontend.containerSecurityContext | object | `{"allowPrivilegeEscalation":false,"readOnlyRootFilesystem":true,"runAsGroup":101,"runAsUser":100}` | Security context for the `frontend` container, learn more from the [Kubernetes documentation](https://kubernetes.io/docs/tasks/configure-pod-container/security-context/#set-the-security-context-for-a-container) |

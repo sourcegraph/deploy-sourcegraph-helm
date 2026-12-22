@@ -1,0 +1,212 @@
+suite: continuityManager
+release:
+  name: sourcegraph
+  namespace: sourcegraph
+templates:
+- continuity-manager/continuity-manager.Deployment.yaml
+- continuity-manager/continuity-manager.ConfigMap.yaml
+- continuity-manager/continuity-manager.ClusterRole.yaml
+- frontend/sourcegraph-frontend.Deployment.yaml
+- frontend/sourcegraph-frontend.Role.yaml
+- gitserver/gitserver.StatefulSet.yaml
+- zoekt/zoekt-searcher.StatefulSet.yaml
+- worker/worker.Deployment.yaml
+tests:
+- it: renders nothing for the manager when disabled
+  template: continuity-manager/continuity-manager.Deployment.yaml
+  asserts:
+  - hasDocuments:
+      count: 0
+- it: leaves the frontend on StatefulSet discovery when disabled
+  template: frontend/sourcegraph-frontend.Deployment.yaml
+  set:
+    zoektSearcher:
+      enabled: true
+  asserts:
+  - notContains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_GIT_SERVERS
+        value: k8s+rpc://gitserver:3178?kind=members
+- it: runs only the manager job in the manager Deployment, on the worker image by default
+  template: continuity-manager/continuity-manager.Deployment.yaml
+  set:
+    continuityManager:
+      enabled: true
+    worker:
+      image:
+        defaultTag: 1.2.3
+  asserts:
+  - equal:
+      path: spec.template.spec.containers[0].image
+      value: index.docker.io/sourcegraph/worker:1.2.3
+  - contains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: WORKER_JOB_ALLOWLIST
+        value: continuity-manager
+  - equal:
+      path: spec.template.spec.serviceAccountName
+      value: continuity-manager
+  - equal:
+      path: spec.template.metadata.labels.app
+      value: continuity-manager
+- it: overrides the manager image tag and repository
+  template: continuity-manager/continuity-manager.Deployment.yaml
+  set:
+    continuityManager:
+      enabled: true
+      image:
+        repository: us-docker.pkg.dev/project/mirror
+        tag: candidate
+  asserts:
+  - equal:
+      path: spec.template.spec.containers[0].image
+      value: us-docker.pkg.dev/project/mirror/worker:candidate
+- it: keeps the manager job out of the main worker
+  template: worker/worker.Deployment.yaml
+  set:
+    continuityManager:
+      enabled: true
+    worker:
+      blocklist: [other-job]
+  asserts:
+  - contains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: WORKER_JOB_BLOCKLIST
+        value: continuity-manager,other-job
+- it: renders a cloud-neutral spec by default
+  template: continuity-manager/continuity-manager.ConfigMap.yaml
+  set:
+    continuityManager:
+      enabled: true
+  asserts:
+  - equal:
+      path: metadata.name
+      value: continuity-manager
+  - notMatchRegex:
+      path: data["spec.yaml"]
+      pattern: '(placement|zones|nodeSelector|storageClassName|volumeAttributesClassName|snapshots|cloud):'
+- it: binds a cluster role named after the namespace, so releases in other namespaces don't collide
+  template: continuity-manager/continuity-manager.ClusterRole.yaml
+  set:
+    continuityManager:
+      enabled: true
+  asserts:
+  - equal:
+      path: metadata.name
+      value: sourcegraph-continuity-manager
+    documentIndex: 0
+  - equal:
+      path: subjects[0].namespace
+      value: sourcegraph
+    documentIndex: 1
+- it: points the frontend at the members lists
+  template: frontend/sourcegraph-frontend.Deployment.yaml
+  set:
+    continuityManager:
+      enabled: true
+    zoektSearcher:
+      enabled: true
+  asserts:
+  - contains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_GIT_SERVERS
+        value: k8s+rpc://gitserver:3178?kind=members
+  - contains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_ZOEKT_SEARCHERS
+        value: k8s+rpc://zoekt-searcher:6070?kind=members
+- it: lets frontend.env win over members discovery
+  template: frontend/sourcegraph-frontend.Deployment.yaml
+  set:
+    continuityManager:
+      enabled: true
+    frontend:
+      env:
+        SRC_GIT_SERVERS:
+          value: k8s+rpc://gitserver:3178?kind=sts
+  asserts:
+  - notContains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_GIT_SERVERS
+        value: k8s+rpc://gitserver:3178?kind=members
+- it: keeps StatefulSet discovery with membersDiscovery off
+  template: frontend/sourcegraph-frontend.Deployment.yaml
+  set:
+    continuityManager:
+      enabled: true
+      membersDiscovery: false
+  asserts:
+  - notContains:
+      path: spec.template.spec.containers[0].env
+      content:
+        name: SRC_GIT_SERVERS
+        value: k8s+rpc://gitserver:3178?kind=members
+- it: lets the frontend read the members ConfigMaps
+  template: frontend/sourcegraph-frontend.Role.yaml
+  set:
+    continuityManager:
+      enabled: true
+  asserts:
+  - contains:
+      path: rules
+      content:
+        apiGroups: [""]
+        resources: [configmaps]
+        verbs: [get, list, watch]
+- it: keeps the StatefulSet from a cascading Helm delete while the manager is enabled
+  template: gitserver/gitserver.StatefulSet.yaml
+  set:
+    continuityManager:
+      enabled: true
+  asserts:
+  - equal:
+      path: metadata.annotations["helm.sh/resource-policy"]
+      value: keep
+- it: stops rendering an adopted StatefulSet
+  template: gitserver/gitserver.StatefulSet.yaml
+  set:
+    continuityManager:
+      enabled: true
+      adopt:
+        gitserver: true
+  asserts:
+  - hasDocuments:
+      count: 0
+- it: stops rendering an adopted zoekt-searcher StatefulSet
+  template: zoekt/zoekt-searcher.StatefulSet.yaml
+  set:
+    zoektSearcher:
+      enabled: true
+    continuityManager:
+      enabled: true
+      adopt:
+        zoektSearcher: true
+  asserts:
+  - hasDocuments:
+      count: 0
+- it: refuses to adopt without the manager
+  template: gitserver/gitserver.StatefulSet.yaml
+  set:
+    continuityManager:
+      adopt:
+        gitserver: true
+  asserts:
+  - failedTemplate:
+      errorPattern: continuityManager.adopt requires continuityManager.enabled
+- it: refuses to adopt without members discovery
+  template: gitserver/gitserver.StatefulSet.yaml
+  set:
+    continuityManager:
+      enabled: true
+      membersDiscovery: false
+      adopt:
+        zoektSearcher: true
+  asserts:
+  - failedTemplate:
+      errorPattern: continuityManager.adopt requires continuityManager.membersDiscovery

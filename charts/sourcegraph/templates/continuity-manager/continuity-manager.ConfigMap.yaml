@@ -1,0 +1,16 @@
+{{- if .Values.continuityManager.enabled -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  labels:
+    {{- with include "sourcegraph.objectLabels" (list . .Values.continuityManager) }}
+    {{- . | nindent 4 }}
+    {{- end }}
+    deploy: sourcegraph
+    app.kubernetes.io/component: continuity-manager
+  # The manager reads its spec from this name.
+  name: continuity-manager
+data:
+  spec.yaml: |
+    {{- toYaml .Values.continuityManager.spec | nindent 4 }}
+{{- end }}

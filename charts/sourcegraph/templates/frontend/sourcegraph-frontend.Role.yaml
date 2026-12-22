@@ -32,4 +32,15 @@ rules:
     - get
     - list
     - watch
+{{- if and .Values.continuityManager.enabled .Values.continuityManager.membersDiscovery }}
+- apiGroups:
+  - ""
+  resources:
+    # necessary for resolving k8s+rpc://gitserver?kind=members URLs from the continuity manager's member lists
+    - configmaps
+  verbs:
+    - get
+    - list
+    - watch
+{{- end }}
 {{- end }}

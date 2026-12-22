@@ -1,0 +1,45 @@
+{{- if .Values.continuityManager.enabled -}}
+{{- $name := printf "%s-%s" .Release.Namespace .Values.continuityManager.name -}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    {{- with include "sourcegraph.objectLabels" (list . .Values.continuityManager) }}
+    {{- . | nindent 4 }}
+    {{- end }}
+    category: rbac
+    deploy: sourcegraph
+    app.kubernetes.io/component: continuity-manager
+  name: {{ $name }}
+rules:
+# Retaining a member's volume, and finding and releasing the node and attachment of a lost member.
+- apiGroups: [""]
+  resources: [persistentvolumes]
+  verbs: [get, list, patch]
+- apiGroups: [""]
+  resources: [nodes]
+  verbs: [get, list, patch, delete]
+- apiGroups: [storage.k8s.io]
+  resources: [volumeattachments]
+  verbs: [get, list, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  labels:
+    {{- with include "sourcegraph.objectLabels" (list . .Values.continuityManager) }}
+    {{- . | nindent 4 }}
+    {{- end }}
+    category: rbac
+    deploy: sourcegraph
+    app.kubernetes.io/component: continuity-manager
+  name: {{ $name }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $name }}
+subjects:
+- kind: ServiceAccount
+  name: {{ include "sourcegraph.serviceAccountName" (list . "continuityManager") }}
+  namespace: {{ .Release.Namespace }}
+{{- end }}

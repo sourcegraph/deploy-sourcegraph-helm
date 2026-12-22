@@ -1,0 +1,18 @@
+{{- if and .Values.continuityManager.enabled .Values.continuityManager.podDisruptionBudget -}}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  labels:
+    {{- with include "sourcegraph.objectLabels" (list . .Values.continuityManager) }}
+    {{- . | nindent 4 }}
+    {{- end }}
+    deploy: sourcegraph
+    app.kubernetes.io/component: continuity-manager
+  name: {{ .Values.continuityManager.name }}
+spec:
+  {{- toYaml .Values.continuityManager.podDisruptionBudget | nindent 2 }}
+  selector:
+    matchLabels:
+      {{- include "sourcegraph.selectorLabels" (list . .Values.continuityManager) | nindent 6 }}
+      app: continuity-manager
+{{- end }}
