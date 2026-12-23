@@ -14,7 +14,9 @@ Your cluster will need to allow configuration of the following RBAC rules:
 | API Groups | Resources          | Verbs                     | Reason                                                                                    |
 |------------|--------------------|---------------------------|-------------------------------------------------------------------------------------------|
 | `batch`    | `jobs`             | `create`, `delete`        | Executors create Job pods to run processes. Once Jobs are completed, they are cleaned up. |
-|            | `pods`, `pods/log` | `get`, `list`, `watch`    | Executors need to look up and steam logs from the Job Pods.                               |
+|            | `pods`, `pods/log` | `get`, `list`, `watch`    | Executors need to look up and stream logs from the Job Pods.                              |
+|            | `secrets`          | `get`, `list`, `create`, `delete` | Executors create a Secret for each job, holding the job token and any registry credentials, and delete it when the job finishes. |
+|            | `persistentvolumeclaims` | `get`, `list`, `create`, `delete` | Executors create a PVC for each job, and delete it when the job finishes, only when `KUBERNETES_JOB_VOLUME_TYPE` is `pvc`. |
 
 ## Docker in Docker (dind)
 
