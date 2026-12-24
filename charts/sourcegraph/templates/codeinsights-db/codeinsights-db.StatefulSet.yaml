@@ -25,6 +25,11 @@ spec:
       annotations:
         kubectl.kubernetes.io/default-container: codeinsights
         checksum/codeinsights-db.secret: {{ toJson .Values.codeInsightsDB.auth | sha256sum }}
+        # PostgreSQL reads postgresql.conf only at startup, so roll the pod when the
+        # chart-managed config changes. Hash only the postgresql.conf body, not the
+        # ConfigMap labels, so the checksum stays stable across chart versions (see #989).
+        # With codeInsightsDB.existingConfig the chart does not manage the config, so this stays constant.
+        checksum/codeinsights-db-config: {{ include "sourcegraph.postgres.conf" (list . "codeInsightsDB") | sha256sum }}
       {{- if .Values.sourcegraph.podAnnotations }}
       {{- toYaml .Values.sourcegraph.podAnnotations | nindent 8 }}
       {{- end }}

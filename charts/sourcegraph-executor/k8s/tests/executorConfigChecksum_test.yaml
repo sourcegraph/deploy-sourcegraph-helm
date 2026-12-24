@@ -1,0 +1,110 @@
+suite: executor config checksum
+templates:
+  - executor.Deployment.yaml
+set:
+  executor:
+    queueName: batches
+tests:
+  # The executor reads its ConfigMap and Secret only at startup through envFrom,
+  # so the pod template carries a checksum of both. The checksum must cover only
+  # the config and Secret data, never release metadata such as the chart
+  # version, or every upgrade would restart the executor.
+  - it: pins the executor checksum for the default config
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/executor-config"]
+          value: &pinnedChecksum 58a182cb2a38f1a51aae468c0d104889dac1fac28f2b642e1957e02adb1196f4
+
+  - it: changes when executor.frontendUrl changes
+    set:
+      executor.frontendUrl: http://new
+    asserts:
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/executor-config"]
+          value: *pinnedChecksum
+
+  - it: changes when executor.frontendPassword changes
+    set:
+      executor.frontendPassword: abc
+    asserts:
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/executor-config"]
+          value: *pinnedChecksum
+
+  - it: changes when executor.maximumNumJobs changes
+    set:
+      executor.maximumNumJobs: 3
+    asserts:
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/executor-config"]
+          value: *pinnedChecksum
+
+  - it: changes when executor.log.level changes
+    set:
+      executor.log.level: info
+    asserts:
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/executor-config"]
+          value: *pinnedChecksum
+
+  - it: does not change when only the chart version changes
+    chart:
+      version: 8.0.0
+      appVersion: 8.0.0
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/executor-config"]
+          value: *pinnedChecksum
+
+  - it: keeps the same checksum on a later chart version
+    chart:
+      version: 9.9.9
+      appVersion: 9.9.9
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/executor-config"]
+          value: *pinnedChecksum
+
+  - it: does not change when an unrelated executor label changes
+    set:
+      executor.labels.team: platform
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/executor-config"]
+          value: *pinnedChecksum
+
+  - it: does not change when a pod annotation changes
+    set:
+      sourcegraph.podAnnotations.foo: bar
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/executor-config"]
+          value: *pinnedChecksum
+
+  - it: does not change when the executor resources change
+    set:
+      executor.resources.limits.cpu: "2"
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/executor-config"]
+          value: *pinnedChecksum
+
+  # With executor.frontendExistingSecret the chart does not render the Secret,
+  # so executor.frontendPassword is not part of the pod's configuration.
+  - it: ignores executor.frontendPassword when executor.frontendExistingSecret is set
+    set:
+      executor.frontendExistingSecret: mine
+      executor.frontendPassword: abc
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/executor-config"]
+          value: &existingSecretChecksum 2352dca993c1305b0b2f355d9edd5f24d2d32e9032d5808a08d1eb67fcf09227
+
+  - it: keeps the existing Secret checksum when only executor.frontendPassword changes
+    set:
+      executor.frontendExistingSecret: mine
+      executor.frontendPassword: something-else
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/executor-config"]
+          value: *existingSecretChecksum

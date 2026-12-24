@@ -197,6 +197,7 @@ codeInsightsDB:
   # -- Additional PostgreSQL configuration. This will override or extend our default configuration.
   # Notes: This is expecting a multiline string.
   # Learn more from our [recommended PostgreSQL configuration](https://docs.sourcegraph.com/admin/config/postgres-conf) and [PostgreSQL documentation](https://www.postgresql.org/docs/12/config-setting.html)
+  # Changing this value changes the pod's config checksum, so `helm upgrade` restarts the database.
   additionalConfig: ""
   image:
     # -- Docker image tag for the `codeinsights-db` image
@@ -275,6 +276,7 @@ codeIntelDB:
   # -- Additional PostgreSQL configuration. This will override or extend our default configuration.
   # Notes: This is expecting a multiline string.
   # Learn more from our [recommended PostgreSQL configuration](https://docs.sourcegraph.com/admin/config/postgres-conf) and [PostgreSQL documentation](https://www.postgresql.org/docs/12/config-setting.html)
+  # Changing this value changes the pod's config checksum, so `helm upgrade` restarts the database.
   additionalConfig: ""
   image:
     # -- Docker image tag for the `codeintel-db` image
@@ -1043,6 +1045,7 @@ pgsql:
   # -- Additional PostgreSQL configuration. This will override or extend our default configuration.
   # Notes: This is expecting a multiline string.
   # Learn more from our [recommended PostgreSQL configuration](https://docs.sourcegraph.com/admin/config/postgres-conf) and [PostgreSQL documentation](https://www.postgresql.org/docs/12/config-setting.html)
+  # Changing this value changes the pod's config checksum, so `helm upgrade` restarts the database.
   additionalConfig: ""
   image:
     # -- Docker image tag for the `pgsql` image

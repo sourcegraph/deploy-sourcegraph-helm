@@ -1,0 +1,266 @@
+suite: database config checksum
+templates:
+  - pgsql/pgsql.StatefulSet.yaml
+  - codeintel-db/codeintel-db.StatefulSet.yaml
+  - codeinsights-db/codeinsights-db.StatefulSet.yaml
+tests:
+  # PostgreSQL reads postgresql.conf only at startup, so each database pod
+  # template carries a checksum of the chart-managed config. The checksum must
+  # cover only the postgresql.conf body, never release metadata such as the
+  # chart version, or every upgrade would restart the databases.
+  #
+  # Editing a vendored files/<db>/conf/postgresql.conf changes the pinned
+  # hashes on purpose. Re-pin by rendering the ConfigMap and hashing its
+  # postgresql.conf body.
+
+  - it: pins the pgsql checksum for the default config
+    template: pgsql/pgsql.StatefulSet.yaml
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/pgsql-config"]
+          value: &pgsqlChecksum 9683934089ce661c3b75c92a4028c0e43ba7c7b7ff726200bb5bef00edc2e45b
+
+  - it: changes the pgsql checksum when pgsql.additionalConfig changes
+    template: pgsql/pgsql.StatefulSet.yaml
+    set:
+      pgsql.additionalConfig: |
+        max_connections = 222
+    asserts:
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/pgsql-config"]
+          value: *pgsqlChecksum
+
+  - it: does not change the pgsql checksum when only the chart version changes
+    template: pgsql/pgsql.StatefulSet.yaml
+    chart:
+      version: 8.0.0
+      appVersion: 8.0.0
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/pgsql-config"]
+          value: *pgsqlChecksum
+
+  - it: keeps the same pgsql checksum on a later chart version
+    template: pgsql/pgsql.StatefulSet.yaml
+    chart:
+      version: 9.9.9
+      appVersion: 9.9.9
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/pgsql-config"]
+          value: *pgsqlChecksum
+
+  - it: does not change the pgsql checksum when an unrelated global label changes
+    template: pgsql/pgsql.StatefulSet.yaml
+    set:
+      sourcegraph.labels.team: platform
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/pgsql-config"]
+          value: *pgsqlChecksum
+
+  - it: does not change the pgsql checksum when the sourcegraph image tag changes
+    template: pgsql/pgsql.StatefulSet.yaml
+    set:
+      sourcegraph.image.tag: some-new-build
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/pgsql-config"]
+          value: *pgsqlChecksum
+
+  - it: does not change the pgsql checksum when pgsql.auth changes
+    template: pgsql/pgsql.StatefulSet.yaml
+    set:
+      pgsql.auth.password: zzz
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/pgsql-config"]
+          value: *pgsqlChecksum
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/pgsql.secret"]
+          value: ""
+
+  - it: keeps the existing pgsql auth checksum annotation next to the config checksum
+    template: pgsql/pgsql.StatefulSet.yaml
+    asserts:
+      - exists:
+          path: spec.template.metadata.annotations["checksum/pgsql.secret"]
+
+  # With pgsql.existingConfig the chart does not render the ConfigMap, so the
+  # checksum is the hash of an empty string and stays constant.
+  - it: keeps the pgsql checksum constant when pgsql.existingConfig is set
+    template: pgsql/pgsql.StatefulSet.yaml
+    set:
+      pgsql.existingConfig: custom
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/pgsql-config"]
+          value: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+
+  - it: pins the codeintel-db checksum for the default config
+    template: codeintel-db/codeintel-db.StatefulSet.yaml
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/codeintel-db-config"]
+          value: &codeintelDbChecksum 9652f6e9e34aa4df27081d880d7b8707b378db724f70381ac5276465c1177fbf
+
+  - it: changes the codeintel-db checksum when codeIntelDB.additionalConfig changes
+    template: codeintel-db/codeintel-db.StatefulSet.yaml
+    set:
+      codeIntelDB.additionalConfig: |
+        max_connections = 222
+    asserts:
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/codeintel-db-config"]
+          value: *codeintelDbChecksum
+
+  - it: does not change the codeintel-db checksum when only the chart version changes
+    template: codeintel-db/codeintel-db.StatefulSet.yaml
+    chart:
+      version: 8.0.0
+      appVersion: 8.0.0
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/codeintel-db-config"]
+          value: *codeintelDbChecksum
+
+  - it: keeps the same codeintel-db checksum on a later chart version
+    template: codeintel-db/codeintel-db.StatefulSet.yaml
+    chart:
+      version: 9.9.9
+      appVersion: 9.9.9
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/codeintel-db-config"]
+          value: *codeintelDbChecksum
+
+  - it: does not change the codeintel-db checksum when an unrelated global label changes
+    template: codeintel-db/codeintel-db.StatefulSet.yaml
+    set:
+      sourcegraph.labels.team: platform
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/codeintel-db-config"]
+          value: *codeintelDbChecksum
+
+  - it: does not change the codeintel-db checksum when the sourcegraph image tag changes
+    template: codeintel-db/codeintel-db.StatefulSet.yaml
+    set:
+      sourcegraph.image.tag: some-new-build
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/codeintel-db-config"]
+          value: *codeintelDbChecksum
+
+  - it: does not change the codeintel-db checksum when codeIntelDB.auth changes
+    template: codeintel-db/codeintel-db.StatefulSet.yaml
+    set:
+      codeIntelDB.auth.password: zzz
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/codeintel-db-config"]
+          value: *codeintelDbChecksum
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/codeintel-db.secret"]
+          value: ""
+
+  - it: keeps the existing codeintel-db auth checksum annotation next to the config checksum
+    template: codeintel-db/codeintel-db.StatefulSet.yaml
+    asserts:
+      - exists:
+          path: spec.template.metadata.annotations["checksum/codeintel-db.secret"]
+
+  # With codeIntelDB.existingConfig the chart does not render the ConfigMap, so the
+  # checksum is the hash of an empty string and stays constant.
+  - it: keeps the codeintel-db checksum constant when codeIntelDB.existingConfig is set
+    template: codeintel-db/codeintel-db.StatefulSet.yaml
+    set:
+      codeIntelDB.existingConfig: custom
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/codeintel-db-config"]
+          value: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+
+  - it: pins the codeinsights-db checksum for the default config
+    template: codeinsights-db/codeinsights-db.StatefulSet.yaml
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/codeinsights-db-config"]
+          value: &codeinsightsDbChecksum 1dd2b107a8d25c91cecf96e2a24dbe1de3be743f8981f15e7ee100caafc0a657
+
+  - it: changes the codeinsights-db checksum when codeInsightsDB.additionalConfig changes
+    template: codeinsights-db/codeinsights-db.StatefulSet.yaml
+    set:
+      codeInsightsDB.additionalConfig: |
+        max_connections = 222
+    asserts:
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/codeinsights-db-config"]
+          value: *codeinsightsDbChecksum
+
+  - it: does not change the codeinsights-db checksum when only the chart version changes
+    template: codeinsights-db/codeinsights-db.StatefulSet.yaml
+    chart:
+      version: 8.0.0
+      appVersion: 8.0.0
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/codeinsights-db-config"]
+          value: *codeinsightsDbChecksum
+
+  - it: keeps the same codeinsights-db checksum on a later chart version
+    template: codeinsights-db/codeinsights-db.StatefulSet.yaml
+    chart:
+      version: 9.9.9
+      appVersion: 9.9.9
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/codeinsights-db-config"]
+          value: *codeinsightsDbChecksum
+
+  - it: does not change the codeinsights-db checksum when an unrelated global label changes
+    template: codeinsights-db/codeinsights-db.StatefulSet.yaml
+    set:
+      sourcegraph.labels.team: platform
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/codeinsights-db-config"]
+          value: *codeinsightsDbChecksum
+
+  - it: does not change the codeinsights-db checksum when the sourcegraph image tag changes
+    template: codeinsights-db/codeinsights-db.StatefulSet.yaml
+    set:
+      sourcegraph.image.tag: some-new-build
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/codeinsights-db-config"]
+          value: *codeinsightsDbChecksum
+
+  - it: does not change the codeinsights-db checksum when codeInsightsDB.auth changes
+    template: codeinsights-db/codeinsights-db.StatefulSet.yaml
+    set:
+      codeInsightsDB.auth.password: zzz
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/codeinsights-db-config"]
+          value: *codeinsightsDbChecksum
+      - notEqual:
+          path: spec.template.metadata.annotations["checksum/codeinsights-db.secret"]
+          value: ""
+
+  - it: keeps the existing codeinsights-db auth checksum annotation next to the config checksum
+    template: codeinsights-db/codeinsights-db.StatefulSet.yaml
+    asserts:
+      - exists:
+          path: spec.template.metadata.annotations["checksum/codeinsights-db.secret"]
+
+  # With codeInsightsDB.existingConfig the chart does not render the ConfigMap, so the
+  # checksum is the hash of an empty string and stays constant.
+  - it: keeps the codeinsights-db checksum constant when codeInsightsDB.existingConfig is set
+    template: codeinsights-db/codeinsights-db.StatefulSet.yaml
+    set:
+      codeInsightsDB.existingConfig: custom
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations["checksum/codeinsights-db-config"]
+          value: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
