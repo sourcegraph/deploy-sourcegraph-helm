@@ -106,7 +106,7 @@ migrator:
   image:
     # -- Docker image tag for the `migrator` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.3.0@sha256:153c6e735cfff5c3d8c01724725ee303f5e567fdb70bf683ffa4709f0a6b14e7
+    defaultTag: 8.3.2510@sha256:43229438d6d619b36e95873080aa87f2b3b52591c8bfc49e9ff56ff26f56850a
     # -- Docker image name for the `migrator` image
     name: "migrator"
   # -- Environment variables for the `migrator` container

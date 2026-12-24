@@ -114,7 +114,7 @@ executor:
   image:
     # -- Docker image tag for the `executor` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.3.0@sha256:c5582ed867766ac08fc339354c600d04aa84a58dc0ef639f2b0ed7c31cd91a67
+    defaultTag: 8.3.2510@sha256:004ece280209631aa8e1534e0809371ca23ce2b159810cb98c37795ee5fb2572
     name: "executor"
   replicaCount: 1
   # -- Extra environment variables to set on the executor container.
