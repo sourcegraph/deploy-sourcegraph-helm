@@ -537,3 +537,24 @@ Usage: include "sourcegraph.redis.assertNoConfClash" (list . "redisCache")
 {{- end -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+Render the chart-managed postgresql.conf for a database service: the vendored
+file plus <service>.additionalConfig, rendered through tpl like the ConfigMap.
+Empty when <service>.existingConfig is set, because the chart does not manage
+that ConfigMap.
+Usage: include "sourcegraph.postgres.conf" (list . "pgsql")
+
+The database StatefulSets hash this output for their checksum/<db>-config
+annotation, so it must depend only on the config, never on release metadata
+such as the chart version; otherwise every upgrade restarts the databases.
+*/}}
+{{- define "sourcegraph.postgres.conf" -}}
+{{- $top := index . 0 -}}
+{{- $service := index . 1 -}}
+{{- $values := index $top.Values $service -}}
+{{- if not $values.existingConfig -}}
+{{- $top.Files.Get (printf "files/%s/conf/postgresql.conf" (index (dict "pgsql" "pgsql" "codeIntelDB" "codeintel-db" "codeInsightsDB" "codeinsights-db") $service)) -}}
+{{- tpl ($values.additionalConfig | default "") $top }}
+{{- end -}}
+{{- end -}}

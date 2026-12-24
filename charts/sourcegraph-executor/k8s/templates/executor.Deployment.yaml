@@ -30,6 +30,10 @@ spec:
     metadata:
       annotations:
         kubectl.kubernetes.io/default-container: executor
+        # The executor reads its ConfigMap and Secret only at startup through envFrom,
+        # so roll the pod when either changes. Hash only the data, not the labels, so the
+        # checksum stays stable across chart versions (see #989).
+        checksum/executor-config: {{ printf "%s\n%s" (include "executor.configData" .) (include "executor.secretData" .) | sha256sum }}
       {{- if .Values.sourcegraph.podAnnotations }}
       {{- toYaml .Values.sourcegraph.podAnnotations | nindent 8 }}
       {{- end }}

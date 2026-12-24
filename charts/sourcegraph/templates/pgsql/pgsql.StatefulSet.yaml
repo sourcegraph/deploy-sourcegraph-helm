@@ -25,6 +25,11 @@ spec:
       annotations:
         kubectl.kubernetes.io/default-container: pgsql
         checksum/pgsql.secret: {{ toJson .Values.pgsql.auth | sha256sum }}
+        # PostgreSQL reads postgresql.conf only at startup, so roll the pod when the
+        # chart-managed config changes. Hash only the postgresql.conf body, not the
+        # ConfigMap labels, so the checksum stays stable across chart versions (see #989).
+        # With pgsql.existingConfig the chart does not manage the config, so this stays constant.
+        checksum/pgsql-config: {{ include "sourcegraph.postgres.conf" (list . "pgsql") | sha256sum }}
       {{- if .Values.sourcegraph.podAnnotations }}
       {{- toYaml .Values.sourcegraph.podAnnotations | nindent 8 }}
       {{- end }}
