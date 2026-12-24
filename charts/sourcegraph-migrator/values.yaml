@@ -9,7 +9,7 @@ sourcegraph:
     pullPolicy: IfNotPresent
     # -- Global docker image registry or prefix
     # @default -- Sourcegraph's public Docker Hub registry
-    repository: index.docker.io/sourcegraph
+    repository: us-docker.pkg.dev/sourcegraph-images/internal
     # -- When set to true, sourcegraph.image.defaultTag is used as the default defaultTag for all services, instead of service-specific default defaultTags
     useGlobalTagAsDefault: false
   # -- Mount named secrets containing docker credentials
@@ -106,7 +106,7 @@ migrator:
   image:
     # -- Docker image tag for the `migrator` image
     # @default -- `<appVersion>@sha256:<digest>`, pinned by each release
-    defaultTag: 8.2.1283@sha256:6c018ac97fafe980dc71f98c6ac9a336c32c49d67d42e0476130472b7545496a
+    defaultTag: 8.3.2510@sha256:43229438d6d619b36e95873080aa87f2b3b52591c8bfc49e9ff56ff26f56850a
     # -- Docker image name for the `migrator` image
     name: "migrator"
   # -- Environment variables for the `migrator` container
